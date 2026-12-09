@@ -75,14 +75,20 @@ button,input,select{font:inherit}
     <div class="step" id="s-gh">
       <h3>1. Connect GitHub</h3>
       <ol><li>github.com → profile picture → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)</li><li>Tick only <b>gist</b>, generate, and copy the token</li></ol>
-      <input class="tok" id="s-gh-tok" type="password" placeholder="ghp_…" autocomplete="off" spellcheck="false">
+      <input class="tok" id="s-gh-tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="ghp_…">
       <button class="btn pri" id="s-gh-go">Connect</button>
       <div class="smsg" id="s-gh-msg" role="status"></div>
+    </div>
+    <div class="step hidden" id="s-course">
+      <h3>Import your course file (only once)</h3>
+      <p class="muted" style="margin:0 0 8px;font-size:14px">Choose the course file Claude gave you (for example <b>prometric-course.json</b>). It is saved to your secret Gist, so other devices get it automatically.</p>
+      <label class="btn pri">Choose course file<input type="file" accept=".json,application/json" id="s-course-file" class="hidden"></label>
+      <div class="smsg" id="s-course-msg" role="status"></div>
     </div>
     <div class="step hidden" id="s-wk">
       <h3>2. Download the study data (only once)</h3>
       <p class="muted" style="margin:0 0 6px;font-size:14px">Your Gist has no study data yet. Paste a WaniKani API token (WaniKani → Settings → API Tokens → Generate, no extra permissions). The data is downloaded straight from WaniKani and saved to your secret Gist. The token is not saved: you can delete it in WaniKani right after.</p>
-      <input class="tok" id="s-wk-tok" type="password" placeholder="WaniKani API token" autocomplete="off" spellcheck="false">
+      <input class="tok" id="s-wk-tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="WaniKani API token">
       <button class="btn pri" id="s-wk-go">Download</button>
       <div class="pbar" style="margin:12px 0 0;max-width:none"><div id="s-wk-bar"></div></div>
       <div class="smsg" id="s-wk-msg" role="status"></div>
@@ -159,7 +165,7 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
   <div class="more"><button class="btn" id="go-cram">Review more (extra practice) →</button></div>
   <div class="homegrid">
     <div class="panel">
-      <h2>Level <span id="cur-lv"></span></h2>
+      <h2 id="lvh">Level</h2>
       <div class="lvbar"><div id="lv-bar"></div></div><div class="muted" style="font-size:14px" id="lv-txt"></div>
       <h2 style="margin-top:18px">Items by stage</h2><div class="stages" id="stages"></div>
       <div class="drawer" id="stage-detail"><div></div></div>
@@ -305,10 +311,13 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     <h2 style="margin-top:22px">Study data</h2>
     <p class="muted" style="margin:0 0 10px" id="st-data"></p>
     <p class="muted" style="margin:0 0 10px">To get WaniKani's latest changes, make a temporary WaniKani API token, paste it here and press Update. Your progress is kept. Delete the token afterwards.</p>
-    <input class="tok" id="st-wk-tok" type="password" placeholder="WaniKani API token" autocomplete="off" spellcheck="false" style="max-width:420px">
+    <input class="tok" id="st-wk-tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="WaniKani API token" style="max-width:420px">
     <div><button class="btn" id="st-wk-go">Update data from WaniKani</button></div>
     <div class="pbar" style="margin:10px 0 0;max-width:420px"><div id="st-wk-bar"></div></div>
     <div class="smsg" id="st-wk-msg"></div>
+    <h2 style="margin-top:22px">Courses</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" id="st-switch" href="prometric.html" style="text-decoration:none;display:inline-flex;align-items:center">Open the Prometric course →</a></div>
+    <p class="muted" style="font-size:14px">Each course has its own separate progress.</p>
     <h2 style="margin-top:22px">Account</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="st-logout">Sign out</button><button class="btn" id="st-disc">Disconnect this device</button><button class="btn danger" id="st-reset">Reset all progress</button></div>
     <p class="muted" style="font-size:14px">Disconnect removes the GitHub token and the downloaded data from this device only. Your Gist keeps everything.</p>
@@ -544,6 +553,18 @@ const passed = id => { const e = P.items[id]; return !!(e && e[2] >= P.resetAt &
 const live = id => { const e = P.items[id]; return e && e[2] >= P.resetAt && e[0] > 0; };
 
 function compute(now) {
+  if (COURSE && CDATA) {
+    const learnedOK = id => !CSET.has(id) || live(id);
+    const unlocked = new Set();
+    for (const it of ITEMS) {
+      if (live(it.i) || P.settings.all) { unlocked.add(it.i); continue; }
+      if ((it.cp || []).every(learnedOK)) unlocked.add(it.i);
+    }
+    const lessons = ITEMS.filter(i => unlocked.has(i.i) && !live(i.i)).sort((a, b) => a.p - b.p);
+    const reviews = ITEMS.filter(i => { const e = P.items[i.i]; return live(i.i) && e[0] <= 8 && e[1] && e[1] <= now; });
+    const cur = Math.min(CDAYS, Math.max(1, Math.round((dayStart(now) - parseDay(CDATA.start)) / 864e5) + 1));
+    return { cur, unlocked, lessons, reviews };
+  }
   let cur = LEVELS[0] || 1;
   if (P.settings.all) cur = LEVELS[LEVELS.length - 1];
   else for (const L of LEVELS) {
@@ -584,11 +605,14 @@ function setItem(id, stage, next, extra = {}) {
 
 // ============================ GitHub sync ============================
 const GH = (window.__KANI_GH || 'https://api.github.com'), WK = (window.__KANI_WK || 'https://api.wanikani.com/v2');
-const PFILE = 'kani-offline-progress.json', IFILE = 'kani-data-info.json';
+const COURSE = (window.KANI_COURSE || '').replace(/[^a-z0-9-]/g, '') || null;
+const SUF = COURSE ? '-' + COURSE : '';
+const PFILE = COURSE ? `kani-${COURSE}-progress.json` : 'kani-offline-progress.json', IFILE = 'kani-data-info.json';
+const CFILE = COURSE ? `kani-course-${COURSE}.json` : null;
 const CHUNKS = [[1, 10], [11, 20], [21, 30], [31, 40], [41, 50], [51, 60]];
 const chunkFile = c => `kani-data-det-${pad2(c[0])}-${pad2(c[1])}.json`;
 let GHT = ls.get('kani-gh-token') || '';
-let IDS = ls.get('kani-gh-ids') || {};
+let IDS = ls.get('kani-gh-ids' + SUF) || {};
 async function gh(path, opts = {}) {
   const r = await fetch(GH + path, { method: opts.method || 'GET', body: opts.body, cache: 'no-store',
     headers: Object.assign({ Authorization: 'Bearer ' + GHT, Accept: 'application/vnd.github+json' }, opts.body ? { 'Content-Type': 'application/json' } : {}) });
@@ -651,7 +675,7 @@ const Sync = {
       if (pushed || changed || this.status === 'offline' || this.status === 'error' || this.status === 'syncing') this.show('synced'); else this.status = 'synced';
       this.info();
     } catch (e) {
-      if (e.status === 404) { IDS = {}; ls.del('kani-gh-ids'); }
+      if (e.status === 404) { IDS = {}; ls.del('kani-gh-ids' + SUF); }
       this.show(navigator.onLine === false ? 'offline' : 'error'); this.info();
     }
     this.busy = false;
@@ -663,7 +687,7 @@ const Sync = {
   dirty() { saveLocal(); this.soon(); },
   meta() { saveLocal(); this.soon(); },
 };
-function saveLocal() { ls.set('kani-gh-p', P); }
+function saveLocal() { ls.set('kani-gh-p' + SUF, P); }
 
 // ============================ local data store (IndexedDB) ============================
 const IDB = {
@@ -679,11 +703,50 @@ async function details(L) {
   DET[L] = (await IDB.get('det-' + pad2(L))) || {};
   return DET[L];
 }
+let CORE = null, CDATA = null, CSET = null, CDAYS = 0;
 function useCore(d) {
-  ITEMS = d.items; SRS = d.srs; BY = {}; BYCHAR = {};
+  CORE = d; ITEMS = d.items; SRS = d.srs; BY = {}; BYCHAR = {};
   for (const it of ITEMS) { BY[it.i] = it; if (it.t === 'k' || it.t === 'r') BYCHAR[it.t + it.c] = it; }
   LEVELS = [...new Set(ITEMS.map(i => i.l))].sort((a, b) => a - b);
   for (const k in DET) delete DET[k];
+  if (CDATA) applyCourse(CDATA);
+}
+// ---------- course mode (a fixed list of lessons with a deadline) ----------
+const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const fmtDay = s => new Date(parseDay(s)).toLocaleDateString([], { month: 'short', day: 'numeric' });
+function applyCourse(c) {
+  CDATA = c;
+  for (const it of c.items) BY[it.i] = it;
+  const days = Math.max(1, Math.round((parseDay(c.deadline) - parseDay(c.start)) / 864e5) + 1), per = Math.ceil(c.order.length / days);
+  CDAYS = days;
+  ITEMS = c.order.map((id, idx) => {
+    const base = BY[id]; if (!base) return null;
+    const it = Object.assign({}, base, { l: Math.floor(idx / per) + 1, wl: base.l, p: idx, s: 2 });
+    if (c.am[id]) it.am = c.am[id];
+    if (c.det[id]) it.cd = c.det[id];
+    return it;
+  }).filter(Boolean);
+  for (const it of ITEMS) BY[it.i] = it;
+  CSET = new Set(ITEMS.map(i => i.i));
+  LEVELS = [...new Set(ITEMS.map(i => i.l))].sort((a, b) => a - b);
+}
+function plan() {
+  const now = Date.now(), t0 = dayStart(now), N = ITEMS.length;
+  const daysLeft = Math.max(1, Math.round((parseDay(CDATA.deadline) - t0) / 864e5) + 1);
+  const learned = ITEMS.filter(i => live(i.i)).length, today = ITEMS.filter(i => live(i.i) && (P.items[i.i][4] || 0) >= t0).length;
+  const remainStart = Math.max(0, N - (learned - today));
+  const target = Math.ceil(remainStart / daysLeft);
+  return { N, learned, today, target, left: Math.max(0, target - today), daysLeft, examIn: Math.round((parseDay(CDATA.exam) - t0) / 864e5), pastDeadline: t0 > parseDay(CDATA.deadline) };
+}
+async function ensureCourse() {
+  if (CDATA) return true;
+  if (GHT && (!IDS.p || !IDS.d)) { try { await connectGists(); } catch (e) {} }
+  let c = await IDB.get('course' + SUF);
+  if (!c && IDS.d) { try { const g = await gh('/gists/' + IDS.d); c = await readGistFile(g, CFILE); if (c) await IDB.set('course' + SUF, c); } catch (e) {} }
+  if (c) { applyCourse(c); return true; }
+  show('setup'); for (const id of ['s-gh', 's-wk']) $(id).classList.add('hidden'); $('s-course').classList.remove('hidden');
+  return false;
 }
 async function storeData(core, det, info) {
   await IDB.set('core', core);
@@ -754,7 +817,7 @@ async function dataToGist(core, det, info, onProg) {
   for (const c of CHUNKS) { const part = {}; for (let L = c[0]; L <= c[1]; L++) if (det[L]) part[L] = det[L]; files.push([chunkFile(c), part]); }
   if (!IDS.d) {
     const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Kani Offline study data (personal copy, do not share)', public: false, files: { [IFILE]: { content: JSON.stringify({ version: 0 }) } } }) });
-    IDS.d = g.id; ls.set('kani-gh-ids', IDS);
+    IDS.d = g.id; ls.set('kani-gh-ids' + SUF, IDS);
   }
   let k = 0;
   for (const [name, obj] of files) { k++; onProg(0.9 + 0.1 * k / (files.length + 1), `Saving to your Gist… (${k}/${files.length})`); await gh('/gists/' + IDS.d, { method: 'PATCH', body: JSON.stringify({ files: { [name]: { content: JSON.stringify(obj) } } }) }); }
@@ -782,10 +845,20 @@ function renderHome() {
   const up = nexts.find(t => t > Date.now());
   $('s-les').textContent = S.lessons.length ? 'Next: ' + S.lessons.slice(0, 6).map(i => i.c || pm(i)).join(' ') : 'No lessons available';
   $('s-rev').textContent = S.reviews.length ? 'Ready to review' : up ? 'Next review ' + when(up) : 'Do some lessons first';
-  $('cur-lv').textContent = S.cur;
+  if (COURSE && CDATA) {
+    const pl = plan();
+    $('n-les').textContent = pl.left || (S.lessons.length ? '✓' : 0);
+    $('go-les').disabled = !S.lessons.length;
+    $('s-les').textContent = pl.learned >= pl.N ? 'All lessons done!' : pl.left ? `Today's goal: ${pl.today} of ${pl.target} done · next: ${S.lessons.slice(0, 5).map(i => i.c || pm(i)).join(' ')}` : `Today's goal done (${pl.today}). Extra lessons are available.`;
+    $('lvh').textContent = `Prometric · exam ${fmtDay(CDATA.exam)}` + (pl.examIn > 0 ? ` (in ${pl.examIn} day${pl.examIn === 1 ? '' : 's'})` : pl.examIn === 0 ? ' (today!)' : '');
+    $('lv-bar').style.width = (100 * pl.learned / pl.N) + '%';
+    $('lv-txt').textContent = `${pl.learned} of ${pl.N} lessons done. ` + (pl.pastDeadline ? 'The lesson deadline has passed: finish the rest as soon as you can.' : `Finish by ${fmtDay(CDATA.deadline)}: ${pl.daysLeft} day${pl.daysLeft === 1 ? '' : 's'} left, about ${Math.ceil((pl.N - pl.learned + pl.today) / pl.daysLeft)} a day.`);
+  } else {
+  $('lvh').textContent = 'Level ' + S.cur;
   const kj = ITEMS.filter(i => i.l === S.cur && i.t === 'k'), g = kj.filter(i => passed(i.i)).length;
   $('lv-bar').style.width = kj.length ? (100 * g / kj.length) + '%' : '0';
   $('lv-txt').textContent = `${g} of ${kj.length} kanji passed (Guru). Level up at ${Math.ceil(kj.length * 0.9)}.`;
+  }
   const cnt = {apprentice: 0, guru: 0, master: 0, enlightened: 0, burned: 0};
   for (const it of ITEMS) if (live(it.i)) cnt[grp(P.items[it.i][0])]++;
   $('stages').innerHTML = Object.entries(cnt).map(([k, v]) => `<button class="stg" data-stage="${k}" style="background:${GCOL[k]}"><b>${v}</b>${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
@@ -832,7 +905,7 @@ function tabsFor(it, where) {
   // in lessons only show what unlocks at your current level and the next one
   const usedIn = (none) => {
     let a = amal(), more = 0;
-    if (where === 'lesson' && S) { const lim = S.cur + 1, all = a; a = all.filter(x => x.l <= lim); more = all.length - a.length; }
+    if (where === 'lesson' && S && !COURSE) { const lim = S.cur + 1, all = a; a = all.filter(x => x.l <= lim); more = all.length - a.length; }
     if (!a.length && !more) return `<p class="muted">${none}</p>`;
     return (a.length ? `<div class="chips">${a.map(chip).join('')}</div>` : `<p class="muted">Nothing at your current or next level.</p>`) + (more ? `<p class="muted" style="font-size:14px;margin-top:10px">+${more} more at higher levels</p>` : '');
   };
@@ -865,7 +938,7 @@ function tabsFor(it, where) {
 // a tab viewer bound to elements
 function Viewer(tabsEl, bodyEl) {
   const v = { it: null, tabs: [], i: 0, det: {} };
-  v.show = async (it, i = 0, ctx) => { v.it = it; v.tabs = tabsFor(it, ctx); v.i = i; v.det = (await details(it.l))[it.i] || {}; v.render(); };
+  v.show = async (it, i = 0, ctx) => { v.it = it; v.tabs = tabsFor(it, ctx); v.i = i; v.det = it.cd || (await details(it.wl ?? it.l))[it.i] || {}; v.render(); };
   v.render = () => {
     tabsEl.innerHTML = v.tabs.map((t, k) => `<button role="tab" class="${k === v.i ? 'on' : ''}" data-tab="${k}">${t[0]}</button>`).join('');
     bodyEl.innerHTML = v.tabs[v.i][1](v.det); bodyEl.classList.remove('fade'); void bodyEl.offsetWidth; bodyEl.classList.add('fade');
@@ -883,13 +956,13 @@ async function startLessons() {
   closeBrowse(); closeSide();
   refresh(); const batch = S.lessons.slice(0, Math.max(1, P.settings.batch || 5)); if (!batch.length) return;
   L = { items: batch, k: 0 };
-  await Promise.all([...new Set(batch.map(i => i.l))].map(details));
+  await Promise.all([...new Set(batch.filter(i => !i.cd).map(i => i.wl ?? i.l))].map(details));
   go('lesson'); showLesson(0);
 }
 async function showLesson(k, tab = 0) {
   L.k = k; const it = L.items[k];
   $('les-hero').className = 'hero t-' + it.t; $('les-hero').innerHTML = `<span class="pop">${charHTML(it)}</span>`;
-  $('les-prog').textContent = `${TNAME[it.t]} · Level ${it.l} · Lesson ${k + 1} of ${L.items.length}`;
+  $('les-prog').textContent = `${TNAME[it.t]} · ${COURSE ? 'Day' : 'Level'} ${it.l} · Lesson ${k + 1} of ${L.items.length}`;
   await LV.show(it, tab === 'last' ? tabsFor(it, 'lesson').length - 1 : tab, 'lesson');
   $('les-dots').innerHTML = L.items.map((x, j) => `<button class="t-${x.t} ${j === k ? 'on' : ''}" data-les="${j}" aria-label="Lesson ${j + 1}">${x.img ? `<img src="${x.img}" alt="">` : esc([...x.c][0] || '?')}</button>`).join('');
   updLesBtns();
@@ -1054,7 +1127,7 @@ function toggleHour(h) {
 }
 
 // ============================ review more (extra practice) ============================
-const CR = ls.get('kani-cram') || { stages: ['apprentice', 'guru'], types: ['r', 'k', 'v'], levels: null };
+const CR = ls.get('kani-cram' + SUF) || { stages: ['apprentice', 'guru'], types: ['r', 'k', 'v'], levels: null };
 function learnedLevels() { return [...new Set(ITEMS.filter(i => live(i.i)).map(i => i.l))].sort((a, b) => a - b); }
 function openCram() {
   const lv = learnedLevels();
@@ -1078,7 +1151,7 @@ function cramRead() {
   CR.stages = [...document.querySelectorAll('[data-cs]:checked')].map(x => x.dataset.cs);
   CR.types = [...document.querySelectorAll('[data-ct]:checked')].map(x => x.dataset.ct);
   CR.levels = [...document.querySelectorAll('[data-cl]:checked')].map(x => +x.dataset.cl);
-  ls.set('kani-cram', CR);
+  ls.set('kani-cram' + SUF, CR);
 }
 function cramPool() { return ITEMS.filter(i => live(i.i) && CR.stages.includes(grp(st(i.i))) && CR.types.includes(i.t === 'n' ? 'v' : i.t) && CR.levels.includes(i.l)); }
 function cramCount() { cramRead(); const n = cramPool().length; $('cram-count').textContent = n + ' matching item' + (n === 1 ? '' : 's'); $('cram-start').disabled = !n; }
@@ -1109,7 +1182,7 @@ async function openItem(id) {
   const it = BY[id]; if (!it) return;
   $('m-hero').className = 'hero t-' + it.t; $('m-hero').innerHTML = charHTML(it);
   const e = P.items[id], s0 = st(id);
-  $('m-info').innerHTML = `<span>${TNAME[it.t]} · Level ${it.l} · <b>${live(id) ? STAGE[s0] + (s0 < 9 && e[1] ? ', next review ' + when(e[1]) : '') : (S && S.unlocked.has(id) ? 'Lesson available' : 'Locked')}</b></span>
+  $('m-info').innerHTML = `<span>${TNAME[it.t]} · ${COURSE ? 'Day' : 'Level'} ${it.l} · <b>${live(id) ? STAGE[s0] + (s0 < 9 && e[1] ? ', next review ' + when(e[1]) : '') : (S && S.unlocked.has(id) ? 'Lesson available' : 'Locked')}</b></span>
     <span style="display:flex;gap:6px;flex-wrap:wrap"><select id="m-stage" aria-label="Set stage">${STAGE.map((n, k) => `<option value="${k}" ${k === s0 ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" id="m-setst">Set</button>
     <input id="m-syn" placeholder="Add synonym" size="12"><button class="btn" id="m-addsyn">Add</button></span>`;
   const md = $('modal'); if (md.classList.contains('hidden')) openOv(md); md.dataset.id = id;
@@ -1121,7 +1194,7 @@ function closeModal() { closeOv($('modal')); if (ddOpen()) renderBrowse(); if (i
 let bLevel = null;
 function renderBrowse() {
   if (!S) refresh(); if (bLevel === null) bLevel = S.cur;
-  $('dd-lv').textContent = `Your level: ${S.cur}`;
+  $('dd-lv').textContent = COURSE ? `Lessons by planned day · today is day ${S.cur} of ${CDAYS}` : `Your level: ${S.cur}`;
   $('lvtabs').innerHTML = LEVELS.map(l => `<button class="btn ${l === bLevel ? 'pri' : ''} ${l === S.cur ? 'cur' : ''}" data-lv="${l}" ${l === S.cur ? 'title="Your current level"' : ''}>${l}</button>`).join('');
   requestAnimationFrame(() => { const b = $('lvtabs').querySelector('.pri'); if (b && b.scrollIntoView) b.scrollIntoView({block: 'nearest', inline: 'center'}); });
   const q = $('search').value.trim().toLowerCase(); let list;
@@ -1171,6 +1244,7 @@ function closeSide() { if (!sideOpen()) return; $('side').classList.remove('show
 // ============================ level-up celebration ============================
 let lvShowing = false;
 function checkLevelUp() {
+  if (COURSE) return;
   if (!S || P.settings.all || lvShowing || !isView('home') || sideOpen() || ddOpen()) return;
   const seen = P.settings.lvSeen;
   if (seen === undefined || S.cur < seen) { P.settings.lvSeen = S.cur; P.st = Date.now(); Sync.meta(); return; }
@@ -1211,7 +1285,7 @@ function authed() { const a = ls.get('kani-auth') || ss.get('kani-auth'); return
 const show = id => { for (const x of ['login', 'setup', 'app']) $(x).classList.toggle('hidden', x !== id); };
 let started = false;
 async function enterApp() {
-  const cached = ls.get('kani-gh-p'); if (cached && cached.items) P = Object.assign(P, cached, { settings: Object.assign({}, P.settings, cached.settings || {}) });
+  const cached = ls.get('kani-gh-p' + SUF); if (cached && cached.items) P = Object.assign(P, cached, { settings: Object.assign({}, P.settings, cached.settings || {}) });
   if (!GHT) { show('setup'); $('s-gh-tok').focus(); return; }
   const core = await IDB.get('core');
   if (core) { useCore(core); startMain(); checkDataUpdate(); return; }
@@ -1230,26 +1304,29 @@ async function connectGists() {
   IDS = Object.assign({}, ids);
   if (!IDS.p) {
     P.st = P.st || Date.now();
-    const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: 'Kani Offline progress (personal)', public: false, files: { [PFILE]: { content: JSON.stringify(progressOut()) } } }) });
+    const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: COURSE ? `Kani Offline ${COURSE} course progress (personal)` : 'Kani Offline progress (personal)', public: false, files: { [PFILE]: { content: JSON.stringify(progressOut()) } } }) });
     IDS.p = g.id;
   }
-  ls.set('kani-gh-ids', IDS);
+  ls.set('kani-gh-ids' + SUF, IDS);
 }
 function startMain() {
+  if (COURSE && !CDATA) { ensureCourse().then(ok => { if (ok) startMain(); }); return; }
   show('app');
   if (!started) { started = true; setInterval(() => { if (isView('home')) refresh(); }, 60e3); setInterval(() => Sync.now(), 5 * 60e3); }
   refresh(); go('home'); Sync.now();
 }
 async function checkDataUpdate() {
   try {
-    if (!IDS.d) { const ids = await findGists(); IDS = Object.assign(IDS, ids); ls.set('kani-gh-ids', IDS); }
+    if (!IDS.d) { const ids = await findGists(); IDS = Object.assign(IDS, ids); ls.set('kani-gh-ids' + SUF, IDS); }
     if (!IDS.d) return;
     const g = await gh('/gists/' + IDS.d); const info = await readGistFile(g, IFILE); const mine = await IDB.get('info');
     if (info && info.version && (!mine || info.version > mine.version)) { const { core } = await dataFromGist(); useCore(core); refresh(); }
   } catch (e) {}
 }
 $('s-gh-go').onclick = async () => {
-  const t = $('s-gh-tok').value.trim(); if (!t) return;
+  const raw = $('s-gh-tok').value, t = raw.replace(/[^A-Za-z0-9_]/g, ''); if (!t) return;
+  if (!/^(ghp_[A-Za-z0-9]{30,}|github_pat_\w{30,}|gho_\w{30,})$/.test(t)) {
+    setMsg('s-gh-msg', `That doesn't look like a GitHub token (${t.length} characters, starts with "${t.slice(0, 4)}"). A classic token starts with ghp_ and is 40 characters long. If your phone filled in a saved password, clear the box and paste the token instead.`, 'bad'); return; }
   GHT = t; setMsg('s-gh-msg', 'Checking the token…');
   try {
     const u = await gh('/user');
@@ -1258,7 +1335,7 @@ $('s-gh-go').onclick = async () => {
     await connectGists();
     if (IDS.d) { const { core } = await dataFromGist(m => setMsg('s-gh-msg', m, 'ok')); useCore(core); startMain(); }
     else { setMsg('s-gh-msg', `Connected as ${u.login}. A secret Gist for your progress is ready.`, 'ok'); $('s-wk').classList.remove('hidden'); $('s-wk-tok').focus(); }
-  } catch (e) { GHT = ls.get('kani-gh-token') || ''; setMsg('s-gh-msg', e.status === 401 ? 'GitHub did not accept that token. Make a new one with only "gist" ticked.' : 'Could not reach GitHub: ' + e.message, 'bad'); }
+  } catch (e) { GHT = ls.get('kani-gh-token') || ''; setMsg('s-gh-msg', e.status === 401 ? `GitHub did not accept that token (starts ${t.slice(0, 7)}…, ends …${t.slice(-4)}, ${t.length} characters). Check it matches the one GitHub showed you; if the token was deleted or expired, make a new classic token with only "gist" ticked.` : 'Could not reach GitHub: ' + e.message, 'bad'); }
 };
 async function runWkDownload(tok, barId, msgId) {
   const prog = (f, m) => { $(barId).style.width = Math.round(f * 100) + '%'; setMsg(msgId, m); };
@@ -1269,12 +1346,25 @@ async function runWkDownload(tok, barId, msgId) {
   return core;
 }
 $('s-wk-go').onclick = async () => {
-  const t = $('s-wk-tok').value.trim(); if (!t) return;
+  const t = $('s-wk-tok').value.replace(/[^A-Za-z0-9-]/g, ''); if (!t) return;
   $('s-wk-go').disabled = true;
   try { const core = await runWkDownload(t, 's-wk-bar', 's-wk-msg'); $('s-wk-tok').value = ''; useCore(core); setTimeout(startMain, 900); }
   catch (e) { setMsg('s-wk-msg', e.message, 'bad'); }
   $('s-wk-go').disabled = false;
 };
+$('s-course-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const c = JSON.parse(await f.text());
+    if (!c || c.id !== COURSE || !Array.isArray(c.order)) throw new Error(`This is not the ${COURSE} course file.`);
+    setMsg('s-course-msg', 'Saving the course to your Gist…');
+    await IDB.set('course' + SUF, c);
+    if (IDS.d) await gh('/gists/' + IDS.d, { method: 'PATCH', body: JSON.stringify({ files: { [CFILE]: { content: JSON.stringify(c) } } }) });
+    setMsg('s-course-msg', `✓ ${c.order.length} lessons imported.`, 'ok');
+    applyCourse(c); setTimeout(startMain, 600);
+  } catch (err) { setMsg('s-course-msg', err.message || 'Could not read that file.', 'bad'); }
+  e.target.value = '';
+});
 $('l-form').addEventListener('submit', async e => {
   e.preventDefault();
   const u = $('l-user').value.trim(), p = $('l-pass').value;
@@ -1360,9 +1450,9 @@ $('st-reset').onclick = e => {
   resetArmed = false; b.textContent = 'Reset all progress'; P.resetAt = Date.now(); P.st = P.resetAt; P.items = {}; saveLocal(); Sync.meta(); refresh(); go('home');
 };
 $('st-syncnow').onclick = () => Sync.now();
-$('st-wk-go').onclick = async () => { const t = $('st-wk-tok').value.trim(); if (!t) return; $('st-wk-go').disabled = true; try { const core = await runWkDownload(t, 'st-wk-bar', 'st-wk-msg'); $('st-wk-tok').value = ''; useCore(core); refresh(); } catch (e) { setMsg('st-wk-msg', e.message, 'bad'); } $('st-wk-go').disabled = false; };
+$('st-wk-go').onclick = async () => { const t = $('st-wk-tok').value.replace(/[^A-Za-z0-9-]/g, ''); if (!t) return; $('st-wk-go').disabled = true; try { const core = await runWkDownload(t, 'st-wk-bar', 'st-wk-msg'); $('st-wk-tok').value = ''; useCore(core); refresh(); } catch (e) { setMsg('st-wk-msg', e.message, 'bad'); } $('st-wk-go').disabled = false; };
 let discArmed = false;
-$('st-disc').onclick = async e => { if (!discArmed) { discArmed = true; e.target.textContent = 'Press again to disconnect'; setTimeout(() => { discArmed = false; e.target.textContent = 'Disconnect this device'; }, 5000); return; } await Sync.now(); ls.del('kani-gh-token'); ls.del('kani-gh-ids'); ls.del('kani-gh-p'); await IDB.clear(); location.reload(); };
+$('st-disc').onclick = async e => { if (!discArmed) { discArmed = true; e.target.textContent = 'Press again to disconnect'; setTimeout(() => { discArmed = false; e.target.textContent = 'Disconnect this device'; }, 5000); return; } await Sync.now(); ls.del('kani-gh-token'); ls.del('kani-gh-ids' + SUF); ls.del('kani-gh-p' + SUF); await IDB.clear(); location.reload(); };
 $('st-logout').onclick = () => { ls.del('kani-auth'); ss.del('kani-auth'); location.reload(); };
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select';
@@ -1393,6 +1483,12 @@ document.addEventListener('keydown', e => {
   }
   $('bgart').innerHTML = out.join('');
 })();
+if (COURSE) {
+  document.title = 'Kani Offline · Prometric';
+  $('logo').innerHTML = 'Kani <span>Prometric</span>';
+  const sw = $('st-switch'); sw.href = 'index.html'; sw.textContent = '← Back to the main course';
+  const sk = $('st-known'); if (sk) { const box = sk.closest('div'); box.previousElementSibling.classList.add('hidden'); box.previousElementSibling.previousElementSibling.classList.add('hidden'); box.classList.add('hidden'); }
+}
 if (authed()) enterApp();
 }
 </script>
