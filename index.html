@@ -111,6 +111,15 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
   </div>
   <button class="burger" id="nav-menu" aria-label="Settings" aria-expanded="false" aria-controls="side"><span></span><span></span><span></span></button>
 </header>
+<div class="dd-bg hidden" id="dd-bg"></div>
+<div class="dropdown hidden" id="browse-dd" role="dialog" aria-label="Browse items"><div class="dd-inner">
+  <div class="dd-head"><b>Browse</b><span class="muted" id="dd-lv"></span><button class="btn dclose" id="dd-close">Close</button></div>
+  
+  <div class="lvtabs" id="lvtabs"></div>
+  <input class="search" id="search" placeholder="Search: kanji, kana, romaji or English" autocomplete="off">
+  <div id="grid"></div>
+
+</div></div>
 <main>
 
 <style>
@@ -268,14 +277,7 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
       <button class="btn pri" id="cram-start">Start extra review</button><span class="muted" id="cram-count"></span></div>
   </div>
 </div></div>
-<div class="dropdown hidden" id="browse-dd" role="dialog" aria-label="Browse items"><div class="dd-inner">
-  <div class="dd-head"><b>Browse</b><span class="muted" id="dd-lv"></span><button class="btn dclose" id="dd-close">Close</button></div>
-  
-  <div class="lvtabs" id="lvtabs"></div>
-  <input class="search" id="search" placeholder="Search: kanji, kana, romaji or English" autocomplete="off">
-  <div id="grid"></div>
 
-</div></div>
 <div class="side-bg hidden" id="side-bg"></div>
 <aside class="side hidden" id="side" aria-label="Settings"><div class="side-head"><b>Settings</b><button class="btn dclose" id="side-close" aria-label="Close settings">✕</button></div>
   <div class="side-body">
@@ -426,10 +428,17 @@ button.stg.on{outline:2px solid rgba(255,255,255,.85);outline-offset:-4px}
 .sync.warn{background:rgba(201,138,0,.16);color:var(--warn)}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* browse dropdown */
-.dropdown{position:fixed;z-index:30;top:64px;left:50%;width:min(940px,96vw);transform:translateX(-50%)}
-.dd-inner{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:14px 16px;max-height:min(76vh,760px);overflow:auto;
+.dd-bg{position:fixed;inset:0;z-index:18;background:rgba(12,12,22,.32);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);opacity:0;transition:opacity .28s}
+.dd-bg.show{opacity:1}
+.dropdown{position:fixed;z-index:21;top:var(--ddtop,62px);right:var(--ddright,12px);width:var(--ddw,min(900px,96vw))}
+.dd-inner{background:var(--panel);border:1px solid var(--line);border-top:none;border-radius:16px 0 16px 16px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:14px 16px;max-height:min(76vh,760px);overflow:auto;
   transform-origin:top center;transform:translateY(-10px) scaleY(.96);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .22s}
 .dropdown.show .dd-inner{transform:none;opacity:1}
+.dd-inner{transform-origin:top right!important;transform:scale(.96) translateY(-8px)!important}
+.dropdown.show .dd-inner{transform:none!important}
+header{z-index:20}
+.navbtn.tabon{position:relative;background:var(--panel)!important;color:var(--ink);border:1px solid var(--line);border-bottom-color:transparent;border-radius:12px 12px 0 0;z-index:22}
+.navbtn.tabon::after{content:"";position:absolute;left:-1px;right:-1px;top:100%;height:var(--tabgap,12px);background:var(--panel);border-left:1px solid var(--line);border-right:1px solid var(--line)}
 .dd-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}.dd-head b{font-size:17px}.dd-head .dclose{margin-left:auto}
 .lvtabs button.cur{box-shadow:inset 0 0 0 2px var(--kan)}
 .lvtabs button.cur::after{content:" ★";font-size:11px}
@@ -818,19 +827,26 @@ function readingsBlock(it) {
   return `<div class="rds">${rs.map(r => `<div class="${r[3] ? '' : 'dim'}"><small>${r[2] ? 'Reading' : 'Also'}</small><span class="v">${esc(r[0])}</span></div>`).join('')}</div>`;
 }
 // tabs for each type: [label, render(it, det)]
-function tabsFor(it) {
-  const amal = () => (it.am || []).map(i => BY[i]).filter(Boolean);
+function tabsFor(it, where) {
+  const amal = () => (it.am || []).map(i => BY[i]).filter(Boolean).sort((a, b) => a.l - b.l || a.p - b.p);
+  // in lessons only show what unlocks at your current level and the next one
+  const usedIn = (none) => {
+    let a = amal(), more = 0;
+    if (where === 'lesson' && S) { const lim = S.cur + 1, all = a; a = all.filter(x => x.l <= lim); more = all.length - a.length; }
+    if (!a.length && !more) return `<p class="muted">${none}</p>`;
+    return (a.length ? `<div class="chips">${a.map(chip).join('')}</div>` : `<p class="muted">Nothing at your current or next level.</p>`) + (more ? `<p class="muted" style="font-size:14px;margin-top:10px">+${more} more at higher levels</p>` : '');
+  };
   const comps = () => (it.cp || []).map(i => BY[i]).filter(Boolean);
   const box = (title, txt) => txt ? `<div class="mn"><h4>${title}</h4>${mn(txt)}</div>` : '';
   if (it.t === 'r') return [
     ['Name', d => meaningsBlock(it) + box('Mnemonic', d.mm)],
-    ['Found in kanji', d => { const a = amal(); return a.length ? `<div class="chips">${a.map(chip).join('')}</div>` : '<p class="muted">Not used in any kanji.</p>'; }],
+    ['Found in kanji', d => usedIn('Not used in any kanji.')],
   ];
   if (it.t === 'k') return [
     ['Radicals', d => `<p class="muted" style="margin-top:0">This kanji is made of:</p><div class="chips">${comps().map(chip).join('')}</div>` + ((d.vs || []).length ? `<h4 class="muted" style="margin:16px 0 6px">Looks similar</h4><div class="chips">${d.vs.map(i => BY[i]).filter(Boolean).map(chip).join('')}</div>` : '')],
     ['Meaning', d => meaningsBlock(it) + box('Meaning mnemonic', d.mm) + box('Hint', d.mh)],
     ['Reading', d => readingsBlock(it) + box('Reading mnemonic', d.rm) + box('Hint', d.rh)],
-    ['Found in vocabulary', d => { const a = amal(); return a.length ? `<div class="chips">${a.map(chip).join('')}</div>` : '<p class="muted">No vocabulary yet.</p>'; }],
+    ['Found in vocabulary', d => usedIn('No vocabulary yet.')],
   ];
   const q = encodeURIComponent(it.c);
   const links = `<div class="links"><a target="_blank" rel="noopener" href="https://yourei.jp/${q}">📖 例文</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(it.c + ' 使い分け')}">⚖ 使い分け</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}">📷 写真</a><a target="_blank" rel="noopener" href="https://jisho.org/search/${q}">Jisho</a></div>`;
@@ -849,7 +865,7 @@ function tabsFor(it) {
 // a tab viewer bound to elements
 function Viewer(tabsEl, bodyEl) {
   const v = { it: null, tabs: [], i: 0, det: {} };
-  v.show = async (it, i = 0) => { v.it = it; v.tabs = tabsFor(it); v.i = i; v.det = (await details(it.l))[it.i] || {}; v.render(); };
+  v.show = async (it, i = 0, ctx) => { v.it = it; v.tabs = tabsFor(it, ctx); v.i = i; v.det = (await details(it.l))[it.i] || {}; v.render(); };
   v.render = () => {
     tabsEl.innerHTML = v.tabs.map((t, k) => `<button role="tab" class="${k === v.i ? 'on' : ''}" data-tab="${k}">${t[0]}</button>`).join('');
     bodyEl.innerHTML = v.tabs[v.i][1](v.det); bodyEl.classList.remove('fade'); void bodyEl.offsetWidth; bodyEl.classList.add('fade');
@@ -874,7 +890,7 @@ async function showLesson(k, tab = 0) {
   L.k = k; const it = L.items[k];
   $('les-hero').className = 'hero t-' + it.t; $('les-hero').innerHTML = `<span class="pop">${charHTML(it)}</span>`;
   $('les-prog').textContent = `${TNAME[it.t]} · Level ${it.l} · Lesson ${k + 1} of ${L.items.length}`;
-  await LV.show(it, tab === 'last' ? tabsFor(it).length - 1 : tab);
+  await LV.show(it, tab === 'last' ? tabsFor(it, 'lesson').length - 1 : tab, 'lesson');
   $('les-dots').innerHTML = L.items.map((x, j) => `<button class="t-${x.t} ${j === k ? 'on' : ''}" data-les="${j}" aria-label="Lesson ${j + 1}">${x.img ? `<img src="${x.img}" alt="">` : esc([...x.c][0] || '?')}</button>`).join('');
   updLesBtns();
 }
@@ -1121,12 +1137,28 @@ function renderBrowse() {
 
 // ============================ browse dropdown + settings side panel ============================
 const ddOpen = () => !$('browse-dd').classList.contains('hidden');
+function placeBrowse() {
+  const hb = document.querySelector('header').getBoundingClientRect(), tb = $('nav-browse').getBoundingClientRect(), dd = $('browse-dd');
+  const right = Math.max(8, window.innerWidth - tb.right);
+  dd.style.setProperty('--ddtop', hb.bottom + 'px');
+  dd.style.setProperty('--ddright', right + 'px');
+  dd.style.setProperty('--ddw', Math.min(900, window.innerWidth - right - 8) + 'px');
+  $('nav-browse').style.setProperty('--tabgap', Math.max(0, hb.bottom - tb.bottom) + 'px');
+}
 function openBrowse() {
   closeSide(); refresh(); bLevel = S.cur; $('search').value = '';
-  renderBrowse(); $('browse-dd').classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => $('browse-dd').classList.add('show')));
+  renderBrowse(); placeBrowse();
+  $('nav-browse').classList.add('tabon');
+  for (const id of ['browse-dd', 'dd-bg']) $(id).classList.remove('hidden');
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('browse-dd').classList.add('show'); $('dd-bg').classList.add('show'); }));
   $('nav-browse').setAttribute('aria-expanded', 'true');
 }
-function closeBrowse() { if (!ddOpen()) return; $('browse-dd').classList.remove('show'); $('nav-browse').setAttribute('aria-expanded', 'false'); setTimeout(() => $('browse-dd').classList.add('hidden'), 260); }
+function closeBrowse() {
+  if (!ddOpen()) return;
+  $('browse-dd').classList.remove('show'); $('dd-bg').classList.remove('show'); $('nav-browse').setAttribute('aria-expanded', 'false');
+  setTimeout(() => { $('browse-dd').classList.add('hidden'); $('dd-bg').classList.add('hidden'); $('nav-browse').classList.remove('tabon'); }, 280);
+}
+window.addEventListener('resize', () => { if (ddOpen()) placeBrowse(); });
 const sideOpen = () => !$('side').classList.contains('hidden');
 function openSide() {
   closeBrowse(); renderSettings();
@@ -1275,7 +1307,7 @@ document.addEventListener('click', e => {
   const cl = e.target.closest('[data-close=stage]'); if (cl) { openStage = null; renderStageDetail(true); return; }
 });
 $('go-les').onclick = startLessons;
-$('dd-close').onclick = closeBrowse; $('side-close').onclick = closeSide; $('side-bg').onclick = closeSide;
+$('dd-close').onclick = closeBrowse; $('dd-bg').onclick = closeBrowse; $('side-close').onclick = closeSide; $('side-bg').onclick = closeSide;
 $('lvup-x').onclick = () => closeLevelUp(); $('lvup-close').onclick = () => closeLevelUp(); $('lvup-go').onclick = () => closeLevelUp(startLessons);
 $('lvup').addEventListener('click', e => { if (e.target.id === 'lvup') closeLevelUp(); });
 $('logo').addEventListener('keydown', e => { if (e.key === 'Enter') go('home'); });
