@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kani Offline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
 <meta name="robots" content="noindex">
 <style>
 /* VOICE: calm study tool, focused, one card at a time
@@ -102,11 +104,12 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
 </style>
 <div id="app" class="hidden">
 <header>
-  <div class="logo" id="logo">Kani <span>Offline</span></div>
-  <span id="sync">…</span>
-  <nav>
-    <button data-v="home">Home</button><button data-v="browse">Browse</button><button data-v="settings">Settings</button>
-  </nav>
+  <div class="logo" id="logo" role="link" tabindex="0">Kani <span>Offline</span></div>
+  <span id="sync" class="sync" role="status" aria-live="polite"></span>
+  <div class="navwrap">
+    <button class="navbtn" id="nav-browse" aria-expanded="false" aria-controls="browse-dd">Browse <span class="chev" aria-hidden="true">▾</span></button>
+  </div>
+  <button class="burger" id="nav-menu" aria-label="Settings" aria-expanded="false" aria-controls="side"><span></span><span></span><span></span></button>
 </header>
 <main>
 
@@ -231,11 +234,7 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .tile i{position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:0 0 10px 10px}
 .tile.lock{filter:grayscale(1) brightness(.6)}
 </style>
-<section id="v-browse" class="hidden">
-  <div class="lvtabs" id="lvtabs"></div>
-  <input class="search" id="search" placeholder="Search: kanji, kana, romaji or English" autocomplete="off">
-  <div id="grid"></div>
-</section>
+
 
 <style>
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -243,7 +242,43 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .set input[type=checkbox]{width:22px;height:22px}
 textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font:13px ui-monospace,monospace}
 </style>
-<section id="v-settings" class="hidden">
+
+</main>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,4vh) 12px;overflow:auto}
+.modal .card{width:min(760px,100%);position:relative}
+.mclose{position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.25);color:#fff;border:none;border-radius:9px;min-width:44px;min-height:44px;font-size:18px;cursor:pointer}
+.minfo{padding:8px 20px;background:var(--panel2);font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.minfo select,.minfo input{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px;font-size:15px}
+</style>
+<div class="overlay hidden" id="cram-ov" role="dialog" aria-modal="true" aria-label="Review more"><div class="sheet">
+  <div class="navrow sheet-head"><h2 style="margin:0;font-size:18px;color:var(--ink)">Review more</h2><button class="btn" id="cram-back" aria-label="Close">✕ Close</button></div>
+  <div class="panel">
+    <p class="muted" style="margin-top:0">Extra practice with items you have already learned. It never changes their stage or review times.</p>
+    <h2>Quick picks</h2>
+    <div class="ckrow" style="margin-bottom:6px"><button class="btn" id="cram-recent">Recent lessons, last 7 days <b id="cram-recent-n"></b></button><button class="btn" id="cram-mist">Recent mistakes, last 7 days <b id="cram-mist-n"></b></button></div>
+    <p class="muted" style="font-size:14px;margin:0 0 16px">Lessons and review mistakes are recorded from this version of the app onward. "How many" below also applies here.</p>
+    <h2>Or choose</h2>
+    <h2>Stages</h2><div class="ckrow" id="cram-stages"></div>
+    <h2 style="margin-top:18px">Types</h2><div class="ckrow" id="cram-types"></div>
+    <h2 style="margin-top:18px">Levels <button class="btn" id="cram-all" style="min-height:32px;padding:2px 10px;margin-left:8px">All</button> <button class="btn" id="cram-none" style="min-height:32px;padding:2px 10px">None</button></h2><div class="lvck" id="cram-levels"></div>
+    <div class="cram-go"><label>How many <select id="cram-n" class="btn"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option><option value="0">All</option></select></label>
+      <button class="btn pri" id="cram-start">Start extra review</button><span class="muted" id="cram-count"></span></div>
+  </div>
+</div></div>
+<div class="dropdown hidden" id="browse-dd" role="dialog" aria-label="Browse items"><div class="dd-inner">
+  <div class="dd-head"><b>Browse</b><span class="muted" id="dd-lv"></span><button class="btn dclose" id="dd-close">Close</button></div>
+  
+  <div class="lvtabs" id="lvtabs"></div>
+  <input class="search" id="search" placeholder="Search: kanji, kana, romaji or English" autocomplete="off">
+  <div id="grid"></div>
+
+</div></div>
+<div class="side-bg hidden" id="side-bg"></div>
+<aside class="side hidden" id="side" aria-label="Settings"><div class="side-head"><b>Settings</b><button class="btn dclose" id="side-close" aria-label="Close settings">✕</button></div>
+  <div class="side-body">
   <div class="panel">
     <h2>Study</h2>
     <label class="set">Lesson batch size <input type="number" id="st-batch" min="1" max="20"></label>
@@ -277,31 +312,15 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     <p class="muted" style="font-size:14px">Disconnect removes the GitHub token and the downloaded data from this device only. Your Gist keeps everything.</p>
   </div>
   </div>
-</section>
-</main>
 </div>
-
-<style>
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,4vh) 12px;overflow:auto}
-.modal .card{width:min(760px,100%);position:relative}
-.mclose{position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.25);color:#fff;border:none;border-radius:9px;min-width:44px;min-height:44px;font-size:18px;cursor:pointer}
-.minfo{padding:8px 20px;background:var(--panel2);font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.minfo select,.minfo input{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px;font-size:15px}
-</style>
-<div class="overlay hidden" id="cram-ov" role="dialog" aria-modal="true" aria-label="Review more"><div class="sheet">
-  <div class="navrow sheet-head"><h2 style="margin:0;font-size:18px;color:var(--ink)">Review more</h2><button class="btn" id="cram-back" aria-label="Close">✕ Close</button></div>
-  <div class="panel">
-    <p class="muted" style="margin-top:0">Extra practice with items you have already learned. It never changes their stage or review times.</p>
-    <h2>Quick picks</h2>
-    <div class="ckrow" style="margin-bottom:6px"><button class="btn" id="cram-recent">Recent lessons, last 7 days <b id="cram-recent-n"></b></button><button class="btn" id="cram-mist">Recent mistakes, last 7 days <b id="cram-mist-n"></b></button></div>
-    <p class="muted" style="font-size:14px;margin:0 0 16px">Lessons and review mistakes are recorded from this version of the app onward. "How many" below also applies here.</p>
-    <h2>Or choose</h2>
-    <h2>Stages</h2><div class="ckrow" id="cram-stages"></div>
-    <h2 style="margin-top:18px">Types</h2><div class="ckrow" id="cram-types"></div>
-    <h2 style="margin-top:18px">Levels <button class="btn" id="cram-all" style="min-height:32px;padding:2px 10px;margin-left:8px">All</button> <button class="btn" id="cram-none" style="min-height:32px;padding:2px 10px">None</button></h2><div class="lvck" id="cram-levels"></div>
-    <div class="cram-go"><label>How many <select id="cram-n" class="btn"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option><option value="0">All</option></select></label>
-      <button class="btn pri" id="cram-start">Start extra review</button><span class="muted" id="cram-count"></span></div>
-  </div>
+</aside>
+<div class="overlay hidden" id="lvup" role="dialog" aria-modal="true" aria-labelledby="lvup-title"><div class="sheet lvcard">
+  <button class="mclose" id="lvup-x" aria-label="Close">✕</button>
+  <div class="lvburst" id="lvup-burst" aria-hidden="true"></div>
+  <div class="lvbadge"><small>LEVEL</small><b id="lvup-n">2</b></div>
+  <h2 id="lvup-title" class="lvtitle">Level up!</h2>
+  <p class="lvtext" id="lvup-text"></p>
+  <div class="lvbtns"><button class="btn pri" id="lvup-go">Start lessons</button><button class="btn" id="lvup-close">Close</button></div>
 </div></div>
 <div class="modal hidden" id="modal"><div class="card"><button class="mclose" id="m-close" aria-label="Close">✕</button><div class="hero" id="m-hero"></div><div class="minfo" id="m-info"></div><div class="tabs" id="m-tabs"></div><div class="tabbody" id="m-body"></div></div></div>
 
@@ -384,6 +403,58 @@ button.stg.on{outline:2px solid rgba(255,255,255,.85);outline-offset:-4px}
 .modal.show .card{transform:none}
 .ck{transition:background-color .15s,border-color .15s}.ck:hover{border-color:var(--kan)}
 .ck:has(input:checked){background:light-dark(#fde7f2,#3a2131);border-color:var(--kan)}
+</style>
+
+<style>
+/* header controls */
+.navwrap{position:relative}
+.navbtn{min-height:42px;padding:6px 14px;border:1px solid transparent;border-radius:10px;background:none;color:var(--muted);cursor:pointer;font-weight:600;transition:background-color .18s,color .18s,border-color .18s}
+.navbtn:hover,.navbtn[aria-expanded=true]{background:var(--panel2);color:var(--ink)}
+.navbtn[aria-expanded=true]{border-color:var(--line)}
+.chev{display:inline-block;transition:transform .25s}.navbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.burger{width:44px;height:44px;border:none;border-radius:10px;background:none;cursor:pointer;display:grid;place-content:center;gap:5px;transition:background-color .18s}
+.burger:hover,.burger[aria-expanded=true]{background:var(--panel2)}
+.burger span{display:block;width:20px;height:2px;border-radius:2px;background:var(--ink);transition:transform .25s,opacity .2s}
+.burger[aria-expanded=true] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.burger[aria-expanded=true] span:nth-child(2){opacity:0}
+.burger[aria-expanded=true] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+/* sync icon */
+.sync{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:700;opacity:0;transform:scale(.6);transition:opacity .4s,transform .3s}
+.sync.vis{opacity:1;transform:none}
+.sync.ok{background:rgba(34,163,82,.16);color:var(--ok)}
+.sync.busy{background:var(--panel2);color:var(--muted)}.sync.busy::before{content:"↻";display:inline-block;animation:spin 1s linear infinite}
+.sync.warn{background:rgba(201,138,0,.16);color:var(--warn)}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* browse dropdown */
+.dropdown{position:fixed;z-index:30;top:64px;left:50%;width:min(940px,96vw);transform:translateX(-50%)}
+.dd-inner{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:14px 16px;max-height:min(76vh,760px);overflow:auto;
+  transform-origin:top center;transform:translateY(-10px) scaleY(.96);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .22s}
+.dropdown.show .dd-inner{transform:none;opacity:1}
+.dd-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}.dd-head b{font-size:17px}.dd-head .dclose{margin-left:auto}
+.lvtabs button.cur{box-shadow:inset 0 0 0 2px var(--kan)}
+.lvtabs button.cur::after{content:" ★";font-size:11px}
+/* settings side panel */
+.side-bg{position:fixed;inset:0;z-index:38;background:rgba(12,12,22,.3);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;transition:opacity .28s}
+.side-bg.show{opacity:1}
+.side{position:fixed;z-index:39;top:0;right:0;bottom:0;width:min(440px,94vw);background:var(--panel);box-shadow:-18px 0 50px rgba(0,0,0,.28);display:flex;flex-direction:column;
+  transform:translateX(105%);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.side.show{transform:none}
+.side-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}.side-head b{font-size:18px}
+.side-body{overflow:auto;padding:4px 18px 30px}.side-body .panel{background:none;box-shadow:none;padding:0}
+/* level up */
+.lvcard{position:relative;overflow:hidden;background:var(--panel);border-radius:22px;padding:34px 26px 26px;text-align:center;width:min(460px,100%)!important}
+.lvcard::before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(closest-side,rgba(229,0,122,.28),transparent);pointer-events:none}
+.lvbadge{position:relative;width:132px;height:132px;margin:0 auto 14px;border-radius:32px;display:grid;place-content:center;color:#fff;
+  background:linear-gradient(135deg,var(--rad),var(--kan) 55%,var(--voc));box-shadow:0 8px 0 rgba(0,0,0,.25),0 18px 40px rgba(229,0,122,.35);transform:rotate(-6deg);animation:badge .7s cubic-bezier(.2,.9,.3,1.4)}
+.lvbadge small{font-size:12px;letter-spacing:3px;opacity:.9}.lvbadge b{font:700 64px/1 "Klee One",var(--jp)}
+@keyframes badge{from{transform:rotate(-30deg) scale(.3);opacity:0}}
+.lvtitle{font-size:30px!important;color:var(--ink)!important;margin:6px 0!important}
+.lvtext{color:var(--muted);margin:0 0 18px}
+.lvbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.lvburst{position:absolute;left:50%;top:100px;width:0;height:0;pointer-events:none}
+.lvburst span{position:absolute;font:600 var(--s)/1 "Klee One",var(--jp);color:var(--c);opacity:0;animation:burst 1.6s cubic-bezier(.15,.8,.3,1) var(--dl) forwards}
+@keyframes burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}15%{opacity:.95}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) scale(1)}}
+#bgart span{font-family:"Klee One",var(--jp);font-weight:600}
 </style>
 <script>
 {
@@ -540,31 +611,45 @@ function mergeProgress(r) {
 }
 const Sync = {
   status: 'local', busy: false, again: false, timer: null, last: 0,
-  show(s) { this.status = s; const el = $('sync'); if (el) el.textContent = { local: '● Saved on this device', syncing: '↻ Syncing…', synced: '✓ Synced', offline: '● Offline — saved on this device', error: '⚠ Sync problem — saved on this device' }[s] || s;
+  show(s) { this.status = s; const el = $('sync');
+    if (el) {
+      clearTimeout(this.fade);
+      const map = { syncing: ['busy', '', 'Saving your progress…'], synced: ['ok', '✓', 'Progress synced'], offline: ['warn', '⦸', 'Offline: progress is saved on this device'], error: ['warn', '!', 'Could not sync: progress is saved on this device'] };
+      const m = map[s];
+      if (!m) { el.className = 'sync'; }
+      else { el.className = 'sync vis ' + m[0]; el.textContent = m[1]; el.title = m[2]; el.setAttribute('aria-label', m[2]); }
+      if (s === 'synced') this.fade = setTimeout(() => el.classList.remove('vis'), 1800);
+    }
     const sx = $('st-sync'); if (sx) sx.textContent = s === 'synced' ? 'Progress is synced with your secret Gist' + (this.last ? ' (last sync ' + new Date(this.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ').' : '.') : s === 'offline' ? 'Offline. Progress is saved on this device and will sync when you are back online.' : s === 'error' ? 'Could not reach GitHub. Progress is saved on this device; it will try again.' : 'Syncing…'; },
   async now() {
     if (!GHT || !IDS.p) return;
     if (this.busy) { this.again = true; return; }
-    this.busy = true; this.show('syncing');
+    this.busy = true;
     try {
       const g = await gh('/gists/' + IDS.p);
       const remote = await readGistFile(g, PFILE);
       const changed = mergeProgress(remote);
       saveLocal();
       const out = progressOut();
+      let pushed = false;
       if (!remote || JSON.stringify(out) !== JSON.stringify(remote)) {
+        this.show('syncing');
         await gh('/gists/' + IDS.p, { method: 'PATCH', body: JSON.stringify({ files: { [PFILE]: { content: JSON.stringify(out) } } }) });
+        pushed = true;
       }
       this.last = Date.now();
       if (changed && S) refresh();
-      this.show('synced');
+      if (pushed || changed || this.status === 'offline' || this.status === 'error' || this.status === 'syncing') this.show('synced'); else this.status = 'synced';
+      this.info();
     } catch (e) {
       if (e.status === 404) { IDS = {}; ls.del('kani-gh-ids'); }
-      this.show(navigator.onLine === false ? 'offline' : 'error');
+      this.show(navigator.onLine === false ? 'offline' : 'error'); this.info();
     }
     this.busy = false;
     if (this.again) { this.again = false; this.soon(1500); }
   },
+  info() { const sx = $('st-sync'); if (!sx) return; const s = this.status;
+    sx.textContent = s === 'synced' ? 'Progress is synced with your secret Gist' + (this.last ? ' (last checked ' + new Date(this.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ').' : '.') : s === 'offline' ? 'Offline. Progress is saved on this device and will sync when you are back online.' : s === 'error' ? 'Could not reach GitHub. Progress is saved on this device; it will try again.' : 'Not synced yet.'; },
   soon(ms = 3000) { clearTimeout(this.timer); this.timer = setTimeout(() => this.now(), ms); },
   dirty() { saveLocal(); this.soon(); },
   meta() { saveLocal(); this.soon(); },
@@ -671,8 +756,7 @@ async function dataToGist(core, det, info, onProg) {
 function go(v) {
   for (const s of document.querySelectorAll('main>section')) s.classList.add('hidden');
   const el = $('v-' + v); el.classList.remove('hidden', 'enter'); void el.offsetWidth; el.classList.add('enter');
-  document.querySelectorAll('header nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (v === 'home') refresh(); if (v === 'browse') renderBrowse(); if (v === 'settings') renderSettings();
+  if (v === 'home') refresh();
   window.scrollTo(0, 0);
 }
 const isView = v => !$('v-' + v).classList.contains('hidden');
@@ -701,6 +785,7 @@ function renderHome() {
   if (openHour !== null && !b.some(x => x[0] === openHour)) openHour = null;
   $('fc').innerHTML = b.length ? b.map(([h, t, n]) => `<button class="fcr ${openHour === h ? 'on' : ''}" data-fc="${h}" aria-expanded="${openHour === h}"><span>${h === 0 ? 'Now' : new Date(t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span><i style="width:${100 * n / max}%"></i><b>${n}</b></button><div class="drawer ${openHour === h ? 'open' : ''}" data-fcd="${h}"><div>${openHour === h ? hourDetailHTML(h) : ''}</div></div>`).join('') : '<span class="muted">No reviews in the next 24 hours</span>';
   renderStageDetail(false);
+  setTimeout(checkLevelUp, 400);
 }
 
 // ---------- mnemonic markup ----------
@@ -779,6 +864,7 @@ function Viewer(tabsEl, bodyEl) {
 const LV = Viewer($('les-tabs'), $('les-body'));
 let L = null;
 async function startLessons() {
+  closeBrowse(); closeSide();
   refresh(); const batch = S.lessons.slice(0, Math.max(1, P.settings.batch || 5)); if (!batch.length) return;
   L = { items: batch, k: 0 };
   await Promise.all([...new Set(batch.map(i => i.l))].map(details));
@@ -1013,13 +1099,15 @@ async function openItem(id) {
   const md = $('modal'); if (md.classList.contains('hidden')) openOv(md); md.dataset.id = id;
   await MV.show(it, 0);
 }
-function closeModal() { closeOv($('modal')); if (isView('browse')) renderBrowse(); if (isView('home')) refresh(); }
+function closeModal() { closeOv($('modal')); if (ddOpen()) renderBrowse(); if (isView('home')) refresh(); }
 
 // ============================ browse ============================
 let bLevel = null;
 function renderBrowse() {
   if (!S) refresh(); if (bLevel === null) bLevel = S.cur;
-  $('lvtabs').innerHTML = LEVELS.map(l => `<button class="btn ${l === bLevel ? 'pri' : ''}" data-lv="${l}">${l}</button>`).join('');
+  $('dd-lv').textContent = `Your level: ${S.cur}`;
+  $('lvtabs').innerHTML = LEVELS.map(l => `<button class="btn ${l === bLevel ? 'pri' : ''} ${l === S.cur ? 'cur' : ''}" data-lv="${l}" ${l === S.cur ? 'title="Your current level"' : ''}>${l}</button>`).join('');
+  requestAnimationFrame(() => { const b = $('lvtabs').querySelector('.pri'); if (b && b.scrollIntoView) b.scrollIntoView({block: 'nearest', inline: 'center'}); });
   const q = $('search').value.trim().toLowerCase(); let list;
   if (q) { const qk = k2h(toKana(q, true)); list = ITEMS.filter(i => i.c && i.c.includes(q) || i.m.concat(i.md || []).some(m => m.toLowerCase().includes(q)) || (i.r || []).some(r => r[0].startsWith(qk)) || i.c === qk).slice(0, 300); }
   else list = ITEMS.filter(i => i.l === bLevel);
@@ -1031,11 +1119,53 @@ function renderBrowse() {
   }).join('') || '<p class="muted">Nothing found.</p>';
 }
 
+// ============================ browse dropdown + settings side panel ============================
+const ddOpen = () => !$('browse-dd').classList.contains('hidden');
+function openBrowse() {
+  closeSide(); refresh(); bLevel = S.cur; $('search').value = '';
+  renderBrowse(); $('browse-dd').classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => $('browse-dd').classList.add('show')));
+  $('nav-browse').setAttribute('aria-expanded', 'true');
+}
+function closeBrowse() { if (!ddOpen()) return; $('browse-dd').classList.remove('show'); $('nav-browse').setAttribute('aria-expanded', 'false'); setTimeout(() => $('browse-dd').classList.add('hidden'), 260); }
+const sideOpen = () => !$('side').classList.contains('hidden');
+function openSide() {
+  closeBrowse(); renderSettings();
+  for (const id of ['side', 'side-bg']) $(id).classList.remove('hidden');
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('side').classList.add('show'); $('side-bg').classList.add('show'); }));
+  $('nav-menu').setAttribute('aria-expanded', 'true');
+}
+function closeSide() { if (!sideOpen()) return; $('side').classList.remove('show'); $('side-bg').classList.remove('show'); $('nav-menu').setAttribute('aria-expanded', 'false'); setTimeout(() => { $('side').classList.add('hidden'); $('side-bg').classList.add('hidden'); checkLevelUp(); }, 340); }
+
+// ============================ level-up celebration ============================
+let lvShowing = false;
+function checkLevelUp() {
+  if (!S || P.settings.all || lvShowing || !isView('home') || sideOpen() || ddOpen()) return;
+  const seen = P.settings.lvSeen;
+  if (seen === undefined || S.cur < seen) { P.settings.lvSeen = S.cur; P.st = Date.now(); Sync.meta(); return; }
+  if (S.cur > seen) showLevelUp(S.cur);
+}
+function showLevelUp(L) {
+  lvShowing = true;
+  const nr = ITEMS.filter(i => i.l === L && i.t === 'r').length, nk = ITEMS.filter(i => i.l === L && i.t === 'k').length;
+  $('lvup-n').textContent = L;
+  $('lvup-text').textContent = `You reached level ${L}. ${nr} new radical${nr === 1 ? '' : 's'} are waiting in your lessons, and ${nk} new kanji will follow as their radicals reach Guru.`;
+  const chars = ITEMS.filter(i => i.l === L && (i.t === 'r' || i.t === 'k') && i.c).map(i => [i.c, i.t]);
+  const pick = shuffle(chars.slice()).slice(0, 18);
+  $('lvup-burst').innerHTML = pick.map(([c, t], k) => { const a = (k / pick.length) * Math.PI * 2 + Math.random() * .4, d = 120 + Math.random() * 110;
+    return `<span style="--x:${Math.round(Math.cos(a) * d)}px;--y:${Math.round(Math.sin(a) * d * .8)}px;--r:${Math.round(-40 + Math.random() * 80)}deg;--s:${Math.round(22 + Math.random() * 26)}px;--c:${t === 'r' ? 'var(--rad)' : 'var(--kan)'};--dl:${(Math.random() * .35).toFixed(2)}s">${esc(c)}</span>`; }).join('');
+  openOv($('lvup'));
+  setTimeout(() => $('lvup-go').focus(), 350);
+}
+function closeLevelUp(then) {
+  P.settings.lvSeen = S.cur; P.st = Date.now(); Sync.meta();
+  closeOv($('lvup'), () => { lvShowing = false; then && then(); });
+}
+
 // ============================ settings ============================
 function renderSettings() {
   $('st-batch').value = P.settings.batch || 5; $('st-mf').checked = !!P.settings.mf; $('st-all').checked = !!P.settings.all;
   $('st-known').innerHTML = LEVELS.map(l => `<option ${l === Math.max(1, (S ? S.cur : 2) - 1) ? 'selected' : ''}>${l}</option>`).join('');
-  Sync.show(Sync.status);
+  Sync.info();
   const hrs = Array.from({length: 24}, (_, h) => `<option value="${h}">${pad2(h)}:00</option>`).join('');
   if (!$('em-qs').options.length) { $('em-qs').innerHTML = hrs; $('em-qe').innerHTML = hrs; }
   renderEmail();
@@ -1131,11 +1261,13 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // ============================ events ============================
 document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { openItem(+o.dataset.open); return; }
-  const nv = e.target.closest('header nav button'); if (nv) { go(nv.dataset.v); return; }
+  if (e.target.closest('#nav-browse')) { ddOpen() ? closeBrowse() : openBrowse(); return; }
+  if (e.target.closest('#nav-menu')) { sideOpen() ? closeSide() : openSide(); return; }
+  if (ddOpen() && !e.target.closest('#browse-dd') && !e.target.closest('#modal') && !e.target.closest('[data-open]')) closeBrowse();
   const lv = e.target.closest('[data-lv]'); if (lv) { bLevel = +lv.dataset.lv; $('search').value = ''; renderBrowse(); return; }
   const ld = e.target.closest('[data-les]'); if (ld) { showLesson(+ld.dataset.les, 0); return; }
   const id = e.target.id;
-  if (id === 'logo' || id === 'sum-home' || id === 'les-exit') go('home');
+  if (id === 'logo' || id === 'sum-home' || id === 'les-exit') { closeBrowse(); closeSide(); go('home'); }
   if (id === 'sum-more') startLessons();
   if (id === 'sum-cram') openCram();
   const sg = e.target.closest('[data-stage]'); if (sg) { toggleStage(sg.dataset.stage); return; }
@@ -1143,6 +1275,10 @@ document.addEventListener('click', e => {
   const cl = e.target.closest('[data-close=stage]'); if (cl) { openStage = null; renderStageDetail(true); return; }
 });
 $('go-les').onclick = startLessons;
+$('dd-close').onclick = closeBrowse; $('side-close').onclick = closeSide; $('side-bg').onclick = closeSide;
+$('lvup-x').onclick = () => closeLevelUp(); $('lvup-close').onclick = () => closeLevelUp(); $('lvup-go').onclick = () => closeLevelUp(startLessons);
+$('lvup').addEventListener('click', e => { if (e.target.id === 'lvup') closeLevelUp(); });
+$('logo').addEventListener('keydown', e => { if (e.key === 'Enter') go('home'); });
 $('go-cram').onclick = openCram; $('cram-back').onclick = () => closeOv($('cram-ov'));
 $('cram-ov').addEventListener('click', e => { if (e.target.id === 'cram-ov') closeOv($('cram-ov')); }); $('list-back').onclick = () => go('home');
 $('cram-ov').addEventListener('change', cramCount);
@@ -1198,6 +1334,11 @@ $('st-disc').onclick = async e => { if (!discArmed) { discArmed = true; e.target
 $('st-logout').onclick = () => { ls.del('kani-auth'); ss.del('kani-auth'); location.reload(); };
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if ($('modal').classList.contains('hidden')) {
+    if (e.key === 'Escape' && !$('lvup').classList.contains('hidden')) { closeLevelUp(); return; }
+    if (e.key === 'Escape' && sideOpen()) { closeSide(); return; }
+    if (e.key === 'Escape' && ddOpen()) { closeBrowse(); return; }
+  }
   if (!$('cram-ov').classList.contains('hidden') && $('modal').classList.contains('hidden')) { if (e.key === 'Escape') closeOv($('cram-ov')); return; }
   if (!$('modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); if (!typing && e.key === 'ArrowRight') MV.step(1); if (!typing && e.key === 'ArrowLeft') MV.step(-1); return; }
   if (isView('lesson') && !typing) { if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); lesStep(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); lesStep(-1); } }
