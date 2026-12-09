@@ -28,6 +28,7 @@ button,input,select{font:inherit}
 </style>
 </head>
 <body>
+<div id="bgart" aria-hidden="true"></div>
 
 <style>
 #login{min-height:100vh;display:grid;place-items:center;padding:24px}
@@ -149,6 +150,7 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
       <h2>Level <span id="cur-lv"></span></h2>
       <div class="lvbar"><div id="lv-bar"></div></div><div class="muted" style="font-size:14px" id="lv-txt"></div>
       <h2 style="margin-top:18px">Items by stage</h2><div class="stages" id="stages"></div>
+      <div class="drawer" id="stage-detail"><div></div></div>
     </div>
     <div class="panel"><h2>Next 24 hours</h2><div class="fc" id="fc"></div></div>
   </div>
@@ -215,17 +217,7 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
   <div class="typecount" id="list-counts"></div>
   <div id="list-grid"></div>
 </section>
-<section id="v-cram" class="hidden">
-  <div class="navrow" style="margin:0 0 10px"><h2 style="margin:0;font-size:18px;color:var(--ink)">Review more</h2><button class="btn" id="cram-back">← Home</button></div>
-  <div class="panel">
-    <p class="muted" style="margin-top:0">Extra practice with items you have already learned. It never changes their stage or review times.</p>
-    <h2>Stages</h2><div class="ckrow" id="cram-stages"></div>
-    <h2 style="margin-top:18px">Types</h2><div class="ckrow" id="cram-types"></div>
-    <h2 style="margin-top:18px">Levels <button class="btn" id="cram-all" style="min-height:32px;padding:2px 10px;margin-left:8px">All</button> <button class="btn" id="cram-none" style="min-height:32px;padding:2px 10px">None</button></h2><div class="lvck" id="cram-levels"></div>
-    <div class="cram-go"><label>How many <select id="cram-n" class="btn"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option><option value="0">All</option></select></label>
-      <button class="btn pri" id="cram-start">Start extra review</button><span class="muted" id="cram-count"></span></div>
-  </div>
-</section>
+
 <section id="v-summary" class="hidden"><div class="panel" id="sum"></div><p style="text-align:center" id="sum-btns"></p></section>
 
 <style>
@@ -296,8 +288,103 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
 .minfo{padding:8px 20px;background:var(--panel2);font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .minfo select,.minfo input{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px;font-size:15px}
 </style>
+<div class="overlay hidden" id="cram-ov" role="dialog" aria-modal="true" aria-label="Review more"><div class="sheet">
+  <div class="navrow sheet-head"><h2 style="margin:0;font-size:18px;color:var(--ink)">Review more</h2><button class="btn" id="cram-back" aria-label="Close">✕ Close</button></div>
+  <div class="panel">
+    <p class="muted" style="margin-top:0">Extra practice with items you have already learned. It never changes their stage or review times.</p>
+    <h2>Quick picks</h2>
+    <div class="ckrow" style="margin-bottom:6px"><button class="btn" id="cram-recent">Recent lessons, last 7 days <b id="cram-recent-n"></b></button><button class="btn" id="cram-mist">Recent mistakes, last 7 days <b id="cram-mist-n"></b></button></div>
+    <p class="muted" style="font-size:14px;margin:0 0 16px">Lessons and review mistakes are recorded from this version of the app onward. "How many" below also applies here.</p>
+    <h2>Or choose</h2>
+    <h2>Stages</h2><div class="ckrow" id="cram-stages"></div>
+    <h2 style="margin-top:18px">Types</h2><div class="ckrow" id="cram-types"></div>
+    <h2 style="margin-top:18px">Levels <button class="btn" id="cram-all" style="min-height:32px;padding:2px 10px;margin-left:8px">All</button> <button class="btn" id="cram-none" style="min-height:32px;padding:2px 10px">None</button></h2><div class="lvck" id="cram-levels"></div>
+    <div class="cram-go"><label>How many <select id="cram-n" class="btn"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option><option value="0">All</option></select></label>
+      <button class="btn pri" id="cram-start">Start extra review</button><span class="muted" id="cram-count"></span></div>
+  </div>
+</div></div>
 <div class="modal hidden" id="modal"><div class="card"><button class="mclose" id="m-close" aria-label="Close">✕</button><div class="hero" id="m-hero"></div><div class="minfo" id="m-info"></div><div class="tabs" id="m-tabs"></div><div class="tabbody" id="m-body"></div></div></div>
 
+
+<style>
+/* ---------- background collage ---------- */
+#bgart{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  -webkit-mask-image:radial-gradient(ellipse 58% 52% at 50% 46%,rgba(0,0,0,.18),#000 78%);mask-image:radial-gradient(ellipse 58% 52% at 50% 46%,rgba(0,0,0,.18),#000 78%)}
+#bgart span{position:absolute;font-family:var(--jp);font-weight:800;line-height:1;white-space:nowrap;opacity:var(--o);color:var(--c);
+  transform:rotate(var(--r));animation:drift var(--d) ease-in-out var(--dl) infinite alternate;will-change:transform}
+#bgart span.soft{filter:blur(1.5px)}
+:root[data-theme=dark] #bgart span,:root:not([data-theme=light]) #bgart span{--o2:1}
+@keyframes drift{to{transform:rotate(calc(var(--r) + 5deg)) translateY(-16px)}}
+#login,#setup,#app{position:relative;z-index:1}
+/* ---------- general motion ---------- */
+.btn{transition:background-color .18s,border-color .18s,transform .12s,box-shadow .18s}
+.btn:not(:disabled):active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:default}
+header nav button{transition:background-color .18s,color .18s}
+.tabs button{transition:color .2s,border-color .25s,background-color .2s}.tabs button:hover{color:var(--ink)}
+main>section.enter{animation:viewIn .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px)}}
+.fade{animation:fadeIn .28s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}}
+.pop{animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}
+.lbox,.sbox{animation:viewIn .5s cubic-bezier(.2,.8,.2,1)}
+.hero{transition:background-color .3s}
+.answer{transition:background-color .25s,color .25s}
+.qmsg{transition:color .2s}
+.tile,.chip,.mtile{transition:transform .16s cubic-bezier(.2,.8,.2,1),box-shadow .16s,filter .16s}
+.tile:hover,.chip:hover,.mtile:hover{transform:translateY(-3px);box-shadow:0 6px 14px rgba(0,0,0,.22)}
+.tile:active,.chip:active,.mtile:active{transform:translateY(0) scale(.97)}
+.panel,.card{box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06)}
+.lvbar>div{transition:width .8s cubic-bezier(.2,.8,.2,1)}
+/* ---------- big lesson / review buttons ---------- */
+.big{position:relative;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.28),0 10px 22px rgba(0,0,0,.14);
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,filter .2s}
+.big::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent 45%);pointer-events:none}
+.big::after{content:"";position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-160%) skewX(-12deg);transition:transform .7s ease;pointer-events:none}
+.big:not(:disabled):hover{transform:translateY(-4px);box-shadow:0 10px 0 rgba(0,0,0,.28),0 20px 34px rgba(0,0,0,.24);filter:brightness(1.07) saturate(1.06)}
+.big:not(:disabled):hover::after{transform:translateX(330%) skewX(-12deg)}
+.big:not(:disabled):active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28),0 4px 10px rgba(0,0,0,.16);transition-duration:.07s}
+.big:disabled{opacity:.55;filter:saturate(.6)}
+.big b{transition:transform .2s}.big:not(:disabled):hover b{transform:scale(1.04)}
+/* ---------- stage buttons ---------- */
+button.stg{position:relative;overflow:hidden;border:none;cursor:pointer;font:inherit;font-size:12px;
+  box-shadow:0 4px 0 rgba(0,0,0,.3),0 6px 12px rgba(0,0,0,.12);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,filter .18s}
+button.stg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent 50%);opacity:.7;transition:opacity .18s;pointer-events:none}
+button.stg:hover{transform:translateY(-3px);box-shadow:0 7px 0 rgba(0,0,0,.3),0 12px 20px rgba(0,0,0,.22);filter:brightness(1.1)}
+button.stg:hover::before{opacity:1}
+button.stg:active,button.stg.on{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3),inset 0 2px 6px rgba(0,0,0,.25);filter:brightness(.97)}
+button.stg.on{outline:2px solid rgba(255,255,255,.85);outline-offset:-4px}
+/* ---------- drawers inside widgets ---------- */
+.drawer{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .38s cubic-bezier(.2,.8,.2,1),opacity .3s,margin .38s}
+.drawer.open{grid-template-rows:1fr;opacity:1;margin-top:12px}
+.drawer>div{overflow:hidden;min-height:0}
+.dbox{background:var(--panel2);border-radius:12px;padding:12px 14px}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dhead b{font-size:15px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.pills span{color:#fff;border-radius:7px;padding:2px 9px;font-size:13px}
+.substg{font-size:13px;color:var(--muted);margin-bottom:10px}
+.mini{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto;padding:2px}
+.mtile{border:none;border-radius:8px;min-width:40px;min-height:40px;padding:4px 8px;color:#fff;font:20px/1.2 var(--jp);cursor:pointer}
+.mtile img{height:20px;filter:invert(1);vertical-align:middle}
+.dclose{min-height:32px;padding:2px 10px;font-size:13px}
+.fcr.on{background:var(--panel2)}
+.fc .drawer.open{margin:2px 0 8px}
+/* ---------- overlay (review more) + item modal ---------- */
+.overlay{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;padding:max(16px,6vh) 12px;overflow:auto;
+  background:rgba(12,12,22,.32);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);opacity:0;transition:opacity .28s}
+.overlay.show{opacity:1}
+.overlay .sheet{width:min(720px,100%);transform:translateY(22px) scale(.97);transition:transform .34s cubic-bezier(.2,.8,.2,1)}
+.overlay.show .sheet{transform:none}
+.sheet-head{background:var(--panel);border-radius:16px 16px 0 0;padding:14px 20px;margin:0!important;border-bottom:1px solid var(--line)}
+.overlay .panel{border-radius:0 0 16px 16px}
+.modal{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);background:rgba(12,12,22,.4);opacity:0;transition:opacity .25s}
+.modal.show{opacity:1}
+.modal .card{transform:translateY(22px) scale(.97);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.modal.show .card{transform:none}
+.ck{transition:background-color .15s,border-color .15s}.ck:hover{border-color:var(--kan)}
+.ck:has(input:checked){background:light-dark(#fde7f2,#3a2131);border-color:var(--kan)}
+</style>
 <script>
 {
 // ============================ helpers ============================
@@ -405,10 +492,13 @@ function schedule(it, stage, now) {
   const iv = (sys.stages.find(x => x[0] === stage) || [0, 14400])[1] * 1000;
   return Math.floor((now + iv) / HOUR) * HOUR;
 }
-function setItem(id, stage, next) {
+// entry: [stage, next review, last change, passed, learned at, last mistake at]
+function setItem(id, stage, next, extra = {}) {
   const old = P.items[id];
-  const wasPassed = old && old[2] >= P.resetAt && (old[3] || old[0] >= 5);
-  P.items[id] = [stage, next, Date.now(), (wasPassed || stage >= 5) ? 1 : 0];
+  const valid = old && old[2] >= P.resetAt;
+  const wasPassed = valid && (old[3] || old[0] >= 5);
+  const learned = extra.learned ?? (valid ? old[4] || 0 : 0), wrongAt = extra.wrong ?? (valid ? old[5] || 0 : 0);
+  P.items[id] = [stage, next, Date.now(), (wasPassed || stage >= 5) ? 1 : 0, learned, wrongAt];
   Sync.dirty(BY[id].l);
 }
 
@@ -580,7 +670,7 @@ async function dataToGist(core, det, info, onProg) {
 // ============================ views ============================
 function go(v) {
   for (const s of document.querySelectorAll('main>section')) s.classList.add('hidden');
-  $('v-' + v).classList.remove('hidden');
+  const el = $('v-' + v); el.classList.remove('hidden', 'enter'); void el.offsetWidth; el.classList.add('enter');
   document.querySelectorAll('header nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'home') refresh(); if (v === 'browse') renderBrowse(); if (v === 'settings') renderSettings();
   window.scrollTo(0, 0);
@@ -608,7 +698,9 @@ function renderHome() {
   $('stages').innerHTML = Object.entries(cnt).map(([k, v]) => `<button class="stg" data-stage="${k}" style="background:${GCOL[k]}"><b>${v}</b>${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
   const now = Date.now(), b = []; let max = 1;
   for (let h = 0; h < 24; h++) { const s0 = Math.floor(now / HOUR) * HOUR + h * HOUR, e0 = s0 + HOUR; const n = nexts.filter(t => h === 0 ? t < e0 : t >= s0 && t < e0).length; if (n) { b.push([h, s0, n]); max = Math.max(max, n); } }
-  $('fc').innerHTML = b.length ? b.map(([h, t, n]) => `<button class="fcr" data-fc="${h}"><span>${h === 0 ? 'Now' : new Date(t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span><i style="width:${100 * n / max}%"></i><b>${n}</b></button>`).join('') : '<span class="muted">No reviews in the next 24 hours</span>';
+  if (openHour !== null && !b.some(x => x[0] === openHour)) openHour = null;
+  $('fc').innerHTML = b.length ? b.map(([h, t, n]) => `<button class="fcr ${openHour === h ? 'on' : ''}" data-fc="${h}" aria-expanded="${openHour === h}"><span>${h === 0 ? 'Now' : new Date(t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span><i style="width:${100 * n / max}%"></i><b>${n}</b></button><div class="drawer ${openHour === h ? 'open' : ''}" data-fcd="${h}"><div>${openHour === h ? hourDetailHTML(h) : ''}</div></div>`).join('') : '<span class="muted">No reviews in the next 24 hours</span>';
+  renderStageDetail(false);
 }
 
 // ---------- mnemonic markup ----------
@@ -675,7 +767,7 @@ function Viewer(tabsEl, bodyEl) {
   v.show = async (it, i = 0) => { v.it = it; v.tabs = tabsFor(it); v.i = i; v.det = (await details(it.l))[it.i] || {}; v.render(); };
   v.render = () => {
     tabsEl.innerHTML = v.tabs.map((t, k) => `<button role="tab" class="${k === v.i ? 'on' : ''}" data-tab="${k}">${t[0]}</button>`).join('');
-    bodyEl.innerHTML = v.tabs[v.i][1](v.det);
+    bodyEl.innerHTML = v.tabs[v.i][1](v.det); bodyEl.classList.remove('fade'); void bodyEl.offsetWidth; bodyEl.classList.add('fade');
     const on = tabsEl.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'nearest'});
   };
   v.step = d => { const n = v.i + d; if (n < 0 || n >= v.tabs.length) return false; v.i = n; v.render(); return true; };
@@ -694,7 +786,7 @@ async function startLessons() {
 }
 async function showLesson(k, tab = 0) {
   L.k = k; const it = L.items[k];
-  $('les-hero').className = 'hero t-' + it.t; $('les-hero').innerHTML = charHTML(it);
+  $('les-hero').className = 'hero t-' + it.t; $('les-hero').innerHTML = `<span class="pop">${charHTML(it)}</span>`;
   $('les-prog').textContent = `${TNAME[it.t]} · Level ${it.l} · Lesson ${k + 1} of ${L.items.length}`;
   await LV.show(it, tab === 'last' ? tabsFor(it).length - 1 : tab);
   $('les-dots').innerHTML = L.items.map((x, j) => `<button class="t-${x.t} ${j === k ? 'on' : ''}" data-les="${j}" aria-label="Lesson ${j + 1}">${x.img ? `<img src="${x.img}" alt="">` : esc([...x.c][0] || '?')}</button>`).join('');
@@ -725,7 +817,7 @@ function nextQ() {
   if (!Q.queue.length) return finishQuiz();
   Q.cur = Q.queue.shift(); Q.state = 'ask';
   const it = BY[Q.cur.id];
-  $('q-hero').className = 'hero t-' + it.t; $('q-hero').innerHTML = charHTML(it);
+  $('q-hero').className = 'hero t-' + it.t; $('q-hero').innerHTML = `<span class="pop">${charHTML(it)}</span>`;
   $('q-type').className = 'qtype ' + (Q.cur.k === 'm' ? 'meaning' : 'reading');
   $('q-type').innerHTML = `${TNAME[it.t]} <b>${Q.cur.k === 'm' ? (it.t === 'r' ? 'Name' : 'Meaning') : 'Reading'}</b>`;
   const inp = $('q-in'); inp.value = ''; inp.className = 'answer'; inp.readOnly = false;
@@ -776,8 +868,8 @@ async function showQInfo(it, tabGuess) {
 function complete(it) {
   const now = Date.now(), w = Q.wrong[it.i];
   if (Q.mode === 'cram') { Q.res.push({id: it.i, from: st(it.i), to: st(it.i), wrong: w}); return; }
-  if (Q.mode === 'lesson') { setItem(it.i, 1, schedule(it, 1, now)); Q.res.push({id: it.i, from: 0, to: 1}); }
-  else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now)); Q.res.push({id: it.i, from, to}); }
+  if (Q.mode === 'lesson') { setItem(it.i, 1, schedule(it, 1, now), {learned: now}); Q.res.push({id: it.i, from: 0, to: 1}); }
+  else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now), w ? {wrong: now} : {}); Q.res.push({id: it.i, from, to}); }
 }
 function wrapUp() {
   if (!Q || Q.wrapping) return; Q.wrapping = true;
@@ -822,15 +914,41 @@ function showList(title, items) {
   }).join('') : '<p class="muted">Nothing here yet.</p>';
   go('list');
 }
-function listStage(g) {
-  const items = ITEMS.filter(i => live(i.i) && grp(st(i.i)) === g);
-  showList(g[0].toUpperCase() + g.slice(1) + ' items', items);
+let openStage = null, openHour = null;
+const TT = x => x.t === 'n' ? 'v' : x.t;
+function pillsHTML(items) { const n = {r: 0, k: 0, v: 0}; items.forEach(i => n[TT(i)]++); return `<div class="pills">${[['r', 'radicals'], ['k', 'kanji'], ['v', 'vocabulary']].map(([t, w]) => `<span style="background:${TCOL[t]}">${n[t]} ${w}</span>`).join('')}</div>`; }
+function miniHTML(items) {
+  const ord = {r: 0, k: 1, v: 2};
+  const list = items.slice().sort((a, b) => ord[TT(a)] - ord[TT(b)] || a.l - b.l || a.p - b.p);
+  const shown = list.slice(0, 300);
+  return `<div class="mini">${shown.map(it => `<button class="mtile t-${it.t}" data-open="${it.i}" title="${esc(pm(it))}">${charHTML(it)}</button>`).join('')}</div>` + (list.length > shown.length ? `<div class="muted" style="font-size:13px;margin-top:6px">Showing ${shown.length} of ${list.length}. Use Browse to see the rest.</div>` : '');
 }
-function listHour(h) {
+function stageDetailHTML(g) {
+  const items = ITEMS.filter(i => live(i.i) && grp(st(i.i)) === g);
+  const name = g[0].toUpperCase() + g.slice(1);
+  let sub = '';
+  if (g === 'apprentice' || g === 'guru') { const r = g === 'apprentice' ? [1, 2, 3, 4] : [5, 6]; sub = `<div class="substg">${r.map(k => `${STAGE[k]}: <b>${items.filter(i => st(i.i) === k).length}</b>`).join(' · ')}</div>`; }
+  return `<div class="dbox fade"><div class="dhead"><b>${name} · ${items.length} item${items.length === 1 ? '' : 's'}</b><button class="btn dclose" data-close="stage">Close</button></div>${pillsHTML(items)}${sub}${items.length ? miniHTML(items) : '<p class="muted" style="margin:0">Nothing in this stage yet.</p>'}</div>`;
+}
+function hourItems(h) {
   const now = Date.now(), s0 = Math.floor(now / HOUR) * HOUR + h * HOUR, e0 = s0 + HOUR;
-  const items = ITEMS.filter(i => { if (!live(i.i)) return false; const e = P.items[i.i]; if (e[0] > 8 || !e[1]) return false; return h === 0 ? e[1] < e0 : e[1] >= s0 && e[1] < e0; });
-  const label = h === 0 ? 'Reviews due now' : 'Reviews due at ' + new Date(s0).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-  showList(`${label} (${items.length})`, items);
+  return ITEMS.filter(i => { if (!live(i.i)) return false; const e = P.items[i.i]; if (e[0] > 8 || !e[1]) return false; return h === 0 ? e[1] < e0 : e[1] >= s0 && e[1] < e0; });
+}
+function hourDetailHTML(h) { const items = hourItems(h); return `<div class="dbox">${pillsHTML(items)}${miniHTML(items)}</div>`; }
+function renderStageDetail(animate) {
+  const d = $('stage-detail'); if (!d) return;
+  document.querySelectorAll('[data-stage]').forEach(b => { b.classList.toggle('on', b.dataset.stage === openStage); b.setAttribute('aria-expanded', b.dataset.stage === openStage); });
+  if (openStage) { d.firstElementChild.innerHTML = stageDetailHTML(openStage); if (animate) requestAnimationFrame(() => d.classList.add('open')); else d.classList.add('open'); }
+  else d.classList.remove('open');
+}
+function toggleStage(g) { openStage = openStage === g ? null : g; renderStageDetail(true); }
+function toggleHour(h) {
+  openHour = openHour === h ? null : h;
+  document.querySelectorAll('[data-fcd]').forEach(d => {
+    const k = +d.dataset.fcd, on = k === openHour;
+    const row = document.querySelector(`[data-fc="${k}"]`); row.classList.toggle('on', on); row.setAttribute('aria-expanded', on);
+    if (on) { d.firstElementChild.innerHTML = hourDetailHTML(k); requestAnimationFrame(() => d.classList.add('open')); } else d.classList.remove('open');
+  });
 }
 
 // ============================ review more (extra practice) ============================
@@ -843,8 +961,17 @@ function openCram() {
   $('cram-stages').innerHTML = stg.map(([k, n]) => `<label class="ck"><input type="checkbox" data-cs="${k}" ${CR.stages.includes(k) ? 'checked' : ''}> <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GCOL[k]}"></span>${n}</label>`).join('');
   $('cram-types').innerHTML = [['r', 'Radicals'], ['k', 'Kanji'], ['v', 'Vocabulary']].map(([k, n]) => `<label class="ck"><input type="checkbox" data-ct="${k}" ${CR.types.includes(k) ? 'checked' : ''}> ${n}</label>`).join('');
   $('cram-levels').innerHTML = lv.length ? lv.map(l => `<label class="ck"><input type="checkbox" data-cl="${l}" ${CR.levels.includes(l) ? 'checked' : ''}> ${l}</label>`).join('') : '<p class="muted">Finish some lessons first.</p>';
-  go('cram'); cramCount();
+  const rl = recentLessons().length, rm = recentMistakes().length;
+  $('cram-recent-n').textContent = `(${rl})`; $('cram-mist-n').textContent = `(${rm})`;
+  $('cram-recent').disabled = !rl; $('cram-mist').disabled = !rm;
+  openOv($('cram-ov')); cramCount();
 }
+const WEEK = 7 * 24 * HOUR;
+function recentLessons() { const t = Date.now() - WEEK; return ITEMS.filter(i => live(i.i) && (P.items[i.i][4] || 0) >= t); }
+function recentMistakes() { const t = Date.now() - WEEK; return ITEMS.filter(i => live(i.i) && (P.items[i.i][5] || 0) >= t); }
+function cramQuick(list) { const n = +$('cram-n').value; const pool = shuffle(list.slice()); if (pool.length) closeOv($('cram-ov'), () => startQuiz(n ? pool.slice(0, n) : pool, 'cram')); }
+function openOv(el) { el.classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show'))); }
+function closeOv(el, then) { el.classList.remove('show'); setTimeout(() => { el.classList.add('hidden'); then && then(); }, 280); }
 function cramRead() {
   CR.stages = [...document.querySelectorAll('[data-cs]:checked')].map(x => x.dataset.cs);
   CR.types = [...document.querySelectorAll('[data-ct]:checked')].map(x => x.dataset.ct);
@@ -856,7 +983,7 @@ function cramCount() { cramRead(); const n = cramPool().length; $('cram-count').
 function startCram() {
   cramRead(); const pool = shuffle(cramPool()); const n = +$('cram-n').value;
   if (!pool.length) return;
-  startQuiz(n ? pool.slice(0, n) : pool, 'cram');
+  closeOv($('cram-ov'), () => startQuiz(n ? pool.slice(0, n) : pool, 'cram'));
 }
 
 // ============================ email reminder settings ============================
@@ -883,10 +1010,10 @@ async function openItem(id) {
   $('m-info').innerHTML = `<span>${TNAME[it.t]} · Level ${it.l} · <b>${live(id) ? STAGE[s0] + (s0 < 9 && e[1] ? ', next review ' + when(e[1]) : '') : (S && S.unlocked.has(id) ? 'Lesson available' : 'Locked')}</b></span>
     <span style="display:flex;gap:6px;flex-wrap:wrap"><select id="m-stage" aria-label="Set stage">${STAGE.map((n, k) => `<option value="${k}" ${k === s0 ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" id="m-setst">Set</button>
     <input id="m-syn" placeholder="Add synonym" size="12"><button class="btn" id="m-addsyn">Add</button></span>`;
-  $('modal').classList.remove('hidden'); $('modal').dataset.id = id;
+  const md = $('modal'); if (md.classList.contains('hidden')) openOv(md); md.dataset.id = id;
   await MV.show(it, 0);
 }
-function closeModal() { $('modal').classList.add('hidden'); if (isView('browse')) renderBrowse(); if (isView('home')) refresh(); }
+function closeModal() { closeOv($('modal')); if (isView('browse')) renderBrowse(); if (isView('home')) refresh(); }
 
 // ============================ browse ============================
 let bLevel = null;
@@ -1011,15 +1138,19 @@ document.addEventListener('click', e => {
   if (id === 'logo' || id === 'sum-home' || id === 'les-exit') go('home');
   if (id === 'sum-more') startLessons();
   if (id === 'sum-cram') openCram();
-  const sg = e.target.closest('[data-stage]'); if (sg) { listStage(sg.dataset.stage); return; }
-  const fr = e.target.closest('[data-fc]'); if (fr) { listHour(+fr.dataset.fc); return; }
+  const sg = e.target.closest('[data-stage]'); if (sg) { toggleStage(sg.dataset.stage); return; }
+  const fr = e.target.closest('[data-fc]'); if (fr) { toggleHour(+fr.dataset.fc); return; }
+  const cl = e.target.closest('[data-close=stage]'); if (cl) { openStage = null; renderStageDetail(true); return; }
 });
 $('go-les').onclick = startLessons;
-$('go-cram').onclick = openCram; $('cram-back').onclick = () => go('home'); $('list-back').onclick = () => go('home');
-$('v-cram').addEventListener('change', cramCount);
+$('go-cram').onclick = openCram; $('cram-back').onclick = () => closeOv($('cram-ov'));
+$('cram-ov').addEventListener('click', e => { if (e.target.id === 'cram-ov') closeOv($('cram-ov')); }); $('list-back').onclick = () => go('home');
+$('cram-ov').addEventListener('change', cramCount);
 $('cram-all').onclick = () => { document.querySelectorAll('[data-cl]').forEach(x => x.checked = true); cramCount(); };
 $('cram-none').onclick = () => { document.querySelectorAll('[data-cl]').forEach(x => x.checked = false); cramCount(); };
 $('cram-start').onclick = startCram;
+$('cram-recent').onclick = () => cramQuick(recentLessons());
+$('cram-mist').onclick = () => cramQuick(recentMistakes());
 $('em-save').onclick = saveEmail;
 $('em-test').onclick = () => { saveEmail(); if (!P.settings.email) return; P.settings.testAt = Date.now(); P.st = Date.now(); Sync.meta(); setMsg('em-msg', `✓ Test requested. It will arrive at ${P.settings.email} at the next check (usually within 15–30 minutes).`, 'ok'); };
 $('go-rev').onclick = () => { refresh(); if (S.reviews.length) startQuiz(shuffle(S.reviews.slice()), 'review'); };
@@ -1067,11 +1198,28 @@ $('st-disc').onclick = async e => { if (!discArmed) { discArmed = true; e.target
 $('st-logout').onclick = () => { ls.del('kani-auth'); ss.del('kani-auth'); location.reload(); };
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase(), typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if (!$('cram-ov').classList.contains('hidden') && $('modal').classList.contains('hidden')) { if (e.key === 'Escape') closeOv($('cram-ov')); return; }
   if (!$('modal').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(); if (!typing && e.key === 'ArrowRight') MV.step(1); if (!typing && e.key === 'ArrowLeft') MV.step(-1); return; }
   if (isView('lesson') && !typing) { if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); lesStep(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); lesStep(-1); } }
   if (isView('quiz') && Q && Q.state === 'answered' && !$('q-info').classList.contains('hidden')) { if (e.key === 'ArrowRight') QV.step(1); if (e.key === 'ArrowLeft') QV.step(-1); }
 });
 
+(function bgArt() {
+  const R = ['一','人','口','大','山','川','木','日','月','力','土','工','女','田','目','火','水','手','王','石'], K = ['学','雨','花','空','電','語','気','雪','読','書','海','道','食','魚','鳥','星','森','夢','風','愛'], Vv = ['漢字','言葉','大人','日本','友達','時間','先生','勉強','電車','天気'];
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const cols = 6, rows = 5, out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (rnd() < 0.28) continue;
+    const kind = rnd(), isV = kind > 0.78, isR = !isV && kind < 0.35;
+    const ch = isV ? Vv[Math.floor(rnd() * Vv.length)] : isR ? R[Math.floor(rnd() * R.length)] : K[Math.floor(rnd() * K.length)];
+    const size = isV ? 32 + rnd() * 40 : 44 + rnd() * 100;
+    const x = (c + 0.15 + rnd() * 0.7) / cols * 100, y = (r + 0.15 + rnd() * 0.7) / rows * 100;
+    const col = isV ? 'var(--voc)' : isR ? 'var(--rad)' : 'var(--kan)';
+    const o = (0.03 + rnd() * 0.035).toFixed(3), rot = Math.round(-28 + rnd() * 56), d = (14 + rnd() * 14).toFixed(1), dl = (-rnd() * 20).toFixed(1);
+    out.push(`<span class="${size > 130 ? 'soft' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;font-size:${size.toFixed(0)}px;--c:${col};--o:${o};--r:${rot}deg;--d:${d}s;--dl:${dl}s;margin:-${(size / 2).toFixed(0)}px 0 0 -${(size / 2).toFixed(0)}px">${ch}</span>`);
+  }
+  $('bgart').innerHTML = out.join('');
+})();
 if (authed()) enterApp();
 }
 </script>
