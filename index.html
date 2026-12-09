@@ -306,6 +306,11 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     <h2 style="margin-top:22px">Sync</h2>
     <p class="muted" style="margin:0 0 10px" id="st-sync"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="st-syncnow">Sync now</button><button class="btn" id="st-copy">Copy backup</button><button class="btn" id="st-restore">Restore from pasted backup</button></div>
+    <div id="st-tokbox" class="hidden" style="margin-top:12px">
+      <p class="muted" style="margin:0 0 6px"><span id="st-tokwhy"></span> Your progress is safe on this device. Paste a classic token with only <b>gist</b> ticked; it syncs as soon as it's accepted.</p>
+      <input class="tok" id="st-tok" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="ghp_…" style="max-width:420px">
+      <button class="btn pri" id="st-tokgo">Use this token</button> <span class="smsg" id="st-tokmsg"></span>
+    </div>
     <textarea id="st-bk" class="hidden" placeholder="Paste a backup here, then press Restore again"></textarea>
     <p class="muted" id="st-msg"></p>
     <h2 style="margin-top:22px">Study data</h2>
@@ -434,7 +439,7 @@ button.stg.on{outline:2px solid rgba(255,255,255,.85);outline-offset:-4px}
 .sync.vis{opacity:1;transform:none}
 .sync.ok{background:rgba(34,163,82,.16);color:var(--ok)}
 .sync.busy{background:var(--panel2);color:var(--muted)}.sync.busy::before{content:"↻";display:inline-block;animation:spin 1s linear infinite}
-.sync.warn{background:rgba(201,138,0,.16);color:var(--warn)}
+.sync.click{cursor:pointer}.sync.warn{background:rgba(201,138,0,.16);color:var(--warn)}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* browse dropdown */
 .dd-bg{position:fixed;inset:0;z-index:18;background:rgba(12,12,22,.32);-webkit-backdrop-filter:blur(7px) saturate(1.1);backdrop-filter:blur(7px) saturate(1.1);opacity:0;transition:opacity .28s}
@@ -616,7 +621,7 @@ let IDS = ls.get('kani-gh-ids' + SUF) || {};
 async function gh(path, opts = {}) {
   const r = await fetch(GH + path, { method: opts.method || 'GET', body: opts.body, cache: 'no-store',
     headers: Object.assign({ Authorization: 'Bearer ' + GHT, Accept: 'application/vnd.github+json' }, opts.body ? { 'Content-Type': 'application/json' } : {}) });
-  if (!r.ok) { const e = new Error('GitHub answered ' + r.status); e.status = r.status; throw e; }
+  if (!r.ok) { let m = ''; try { m = ((await r.json()) || {}).message || ''; } catch (x) {} const e = new Error('GitHub answered ' + r.status + (m ? ' (' + m + ')' : '')); e.status = r.status; throw e; }
   return r.status === 204 ? null : r.json();
 }
 async function findGists() {
@@ -647,19 +652,20 @@ const Sync = {
   show(s) { this.status = s; const el = $('sync');
     if (el) {
       clearTimeout(this.fade);
-      const map = { syncing: ['busy', '', 'Saving your progress…'], synced: ['ok', '✓', 'Progress synced'], offline: ['warn', '⦸', 'Offline: progress is saved on this device'], error: ['warn', '!', 'Could not sync: progress is saved on this device'] };
+      const map = { syncing: ['busy', '', 'Saving your progress…'], synced: ['ok', '✓', 'Progress synced'], offline: ['warn', '⦸', 'Offline: progress is saved on this device'], error: ['warn', '!', 'Could not sync: progress is saved on this device. Click for details'], auth: ['warn', '!', 'GitHub token no longer works. Click to paste a new one (progress is safe on this device)'] };
       const m = map[s];
       if (!m) { el.className = 'sync'; }
-      else { el.className = 'sync vis ' + m[0]; el.textContent = m[1]; el.title = m[2]; el.setAttribute('aria-label', m[2]); }
+      else { el.className = 'sync vis ' + m[0] + (s === 'auth' || s === 'error' ? ' click' : ''); el.textContent = m[1]; el.title = m[2]; el.setAttribute('aria-label', m[2]); }
       if (s === 'synced') this.fade = setTimeout(() => el.classList.remove('vis'), 1800);
     }
     const sx = $('st-sync'); if (sx) sx.textContent = s === 'synced' ? 'Progress is synced with your secret Gist' + (this.last ? ' (last sync ' + new Date(this.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ').' : '.') : s === 'offline' ? 'Offline. Progress is saved on this device and will sync when you are back online.' : s === 'error' ? 'Could not reach GitHub. Progress is saved on this device; it will try again.' : 'Syncing…'; },
   async now() {
-    if (!GHT || !IDS.p) return;
+    if (!GHT) return;
     if (this.busy) { this.again = true; return; }
     this.busy = true;
     try {
-      const g = await gh('/gists/' + IDS.p);
+      if (!IDS.p) await connectGists();
+      const g = await gh('/gists/' + IDS.p).catch(async e => { if (e.status !== 404) throw e; IDS = {}; await connectGists(); return gh('/gists/' + IDS.p); });
       const remote = await readGistFile(g, PFILE);
       const changed = mergeProgress(remote);
       saveLocal();
@@ -670,18 +676,22 @@ const Sync = {
         await gh('/gists/' + IDS.p, { method: 'PATCH', body: JSON.stringify({ files: { [PFILE]: { content: JSON.stringify(out) } } }) });
         pushed = true;
       }
-      this.last = Date.now();
+      this.last = Date.now(); this.err = null; this.code = 0;
       if (changed && S) refresh();
       if (pushed || changed || this.status === 'offline' || this.status === 'error' || this.status === 'syncing') this.show('synced'); else this.status = 'synced';
       this.info();
     } catch (e) {
       if (e.status === 404) { IDS = {}; ls.del('kani-gh-ids' + SUF); }
-      this.show(navigator.onLine === false ? 'offline' : 'error'); this.info();
+      this.err = e.message || String(e); this.code = e.status || 0;
+      this.show([401, 403, 404].includes(e.status) ? 'auth' : navigator.onLine === false ? 'offline' : 'error'); this.info();
     }
     this.busy = false;
     if (this.again) { this.again = false; this.soon(1500); }
   },
   info() { const sx = $('st-sync'); if (!sx) return; const s = this.status;
+    const tb = $('st-tokbox'); if (tb) tb.classList.toggle('hidden', s !== 'auth');
+    const tw = $('st-tokwhy'); if (tw) tw.textContent = this.code === 401 ? "GitHub no longer accepts this device's token (it was probably deleted or expired)." : `GitHub refused access to your progress Gist (${this.err}). The token is probably missing the "gist" tick.`;
+    if (s === 'auth' || s === 'error') { sx.textContent = (s === 'auth' ? 'Not syncing. ' : 'Could not sync. Progress is saved on this device; it will try again. ') + 'Details: ' + this.err; return; }
     sx.textContent = s === 'synced' ? 'Progress is synced with your secret Gist' + (this.last ? ' (last checked ' + new Date(this.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ').' : '.') : s === 'offline' ? 'Offline. Progress is saved on this device and will sync when you are back online.' : s === 'error' ? 'Could not reach GitHub. Progress is saved on this device; it will try again.' : 'Not synced yet.'; },
   soon(ms = 3000) { clearTimeout(this.timer); this.timer = setTimeout(() => this.now(), ms); },
   dirty() { saveLocal(); this.soon(); },
@@ -1346,7 +1356,7 @@ async function runWkDownload(tok, barId, msgId) {
   return core;
 }
 $('s-wk-go').onclick = async () => {
-  const t = $('s-wk-tok').value.replace(/[^A-Za-z0-9-]/g, ''); if (!t) return;
+  const t = $('s-wk-tok').value.replace(/[^A-Za-z0-9_-]/g, ''); if (!t) return;
   $('s-wk-go').disabled = true;
   try { const core = await runWkDownload(t, 's-wk-bar', 's-wk-msg'); $('s-wk-tok').value = ''; useCore(core); setTimeout(startMain, 900); }
   catch (e) { setMsg('s-wk-msg', e.message, 'bad'); }
@@ -1449,9 +1459,20 @@ $('st-reset').onclick = e => {
   if (!resetArmed) { resetArmed = true; b.textContent = 'Press again to delete all progress'; setTimeout(() => { resetArmed = false; b.textContent = 'Reset all progress'; }, 5000); return; }
   resetArmed = false; b.textContent = 'Reset all progress'; P.resetAt = Date.now(); P.st = P.resetAt; P.items = {}; saveLocal(); Sync.meta(); refresh(); go('home');
 };
-$('st-syncnow').onclick = () => Sync.now();
-$('st-wk-go').onclick = async () => { const t = $('st-wk-tok').value.replace(/[^A-Za-z0-9-]/g, ''); if (!t) return; $('st-wk-go').disabled = true; try { const core = await runWkDownload(t, 'st-wk-bar', 'st-wk-msg'); $('st-wk-tok').value = ''; useCore(core); refresh(); } catch (e) { setMsg('st-wk-msg', e.message, 'bad'); } $('st-wk-go').disabled = false; };
+$('st-syncnow').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Syncing…'; await Sync.now(); b.textContent = Sync.status === 'synced' ? 'Synced ✓' : 'Sync failed'; setTimeout(() => { b.textContent = 'Sync now'; b.disabled = false; }, 1500); };
+$('st-wk-go').onclick = async () => { const t = $('st-wk-tok').value.replace(/[^A-Za-z0-9_-]/g, ''); if (!t) return; $('st-wk-go').disabled = true; try { const core = await runWkDownload(t, 'st-wk-bar', 'st-wk-msg'); $('st-wk-tok').value = ''; useCore(core); refresh(); } catch (e) { setMsg('st-wk-msg', e.message, 'bad'); } $('st-wk-go').disabled = false; };
 let discArmed = false;
+$('sync').onclick = () => { if (Sync.status === 'auth' || Sync.status === 'error') { openSide(); setTimeout(() => { $('st-sync').scrollIntoView({ block: 'start', behavior: 'smooth' }); if (Sync.status === 'auth') $('st-tok').focus(); }, 350); } };
+$('st-tokgo').onclick = async () => {
+  const t = $('st-tok').value.replace(/[^A-Za-z0-9_]/g, ''); if (!t) return;
+  if (!/^(ghp_[A-Za-z0-9]{30,}|github_pat_\w{30,}|gho_\w{30,})$/.test(t)) { setMsg('st-tokmsg', `That doesn't look like a GitHub token (${t.length} characters). A classic token starts with ghp_ and is 40 characters long.`, 'bad'); return; }
+  const old = GHT; GHT = t; setMsg('st-tokmsg', 'Checking…');
+  try {
+    await gh('/user'); ls.set('kani-gh-token', GHT); $('st-tok').value = ''; setMsg('st-tokmsg', 'Accepted. Syncing…', 'ok');
+    if (!IDS.p || !IDS.d) await connectGists();
+    await Sync.now(); setMsg('st-tokmsg', Sync.status === 'synced' ? 'Synced.' : 'Saved, but sync did not finish; it will try again.', Sync.status === 'synced' ? 'ok' : 'bad');
+  } catch (e) { GHT = old; setMsg('st-tokmsg', e.status === 401 ? `GitHub did not accept that one either (starts ${t.slice(0, 7)}…, ${t.length} characters).` : 'Could not reach GitHub: ' + e.message, 'bad'); }
+};
 $('st-disc').onclick = async e => { if (!discArmed) { discArmed = true; e.target.textContent = 'Press again to disconnect'; setTimeout(() => { discArmed = false; e.target.textContent = 'Disconnect this device'; }, 5000); return; } await Sync.now(); ls.del('kani-gh-token'); ls.del('kani-gh-ids' + SUF); ls.del('kani-gh-p' + SUF); await IDB.clear(); location.reload(); };
 $('st-logout').onclick = () => { ls.del('kani-auth'); ss.del('kani-auth'); location.reload(); };
 document.addEventListener('keydown', e => {
