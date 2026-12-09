@@ -124,7 +124,18 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
 .stg{border-radius:10px;padding:10px 4px;text-align:center;color:#fff;font-size:12px}.stg b{display:block;font-size:clamp(18px,4vw,24px)}
 @media(max-width:420px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .fc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;font-size:13px;align-items:center}
+.fc{display:flex;flex-direction:column;gap:2px}
+.fcr{display:grid;grid-template-columns:76px minmax(0,1fr) 34px;gap:10px;align-items:center;width:100%;min-height:40px;padding:4px 8px;border:none;border-radius:9px;background:none;color:var(--ink);cursor:pointer;text-align:left;font-size:13px}
+.fcr:hover,.fcr:focus-visible{background:var(--panel2)}.fcr b{text-align:right}
 .fc i{display:block;height:8px;border-radius:99px;background:var(--rad)}
+button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:transform .1s}button.stg:hover{transform:translateY(-2px)}
+.more{display:flex;justify-content:flex-end;margin:-4px 0 14px}
+.typecount{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.typecount span{color:#fff;border-radius:8px;padding:4px 10px;font-size:14px}
+.ck{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;user-select:none}
+.ck input{width:20px;height:20px}.ckrow{display:flex;flex-wrap:wrap;gap:8px}
+.lvck{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.lvck .ck{justify-content:center;padding:4px 6px}
+.cram-go{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
 </style>
 <section id="v-loading" class="loading"><p>Loading study data…</p><div class="pbar"><div id="load-bar"></div></div><p class="muted" id="load-txt"></p></section>
 <section id="v-home" class="hidden">
@@ -132,6 +143,7 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
     <button class="big b-les" id="go-les"><b id="n-les">0</b><div class="l">Lessons</div><div class="s jp" id="s-les"></div></button>
     <button class="big b-rev" id="go-rev"><b id="n-rev">0</b><div class="l">Reviews</div><div class="s" id="s-rev"></div></button>
   </div>
+  <div class="more"><button class="btn" id="go-cram">Review more (extra practice) →</button></div>
   <div class="homegrid">
     <div class="panel">
       <h2>Level <span id="cur-lv"></span></h2>
@@ -190,7 +202,7 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
 .qbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 </style>
 <section id="v-quiz" class="hidden">
-  <div class="qhead"><span id="q-left"></span><span id="q-acc"></span><span><button class="btn" id="q-wrap">Wrap up</button> <button class="btn" id="q-exit">Exit</button></span></div>
+  <div class="qhead"><span><span id="q-left"></span> <span id="q-mode" style="color:var(--warn)"></span></span><span id="q-acc"></span><span><button class="btn" id="q-wrap">Wrap up</button> <button class="btn" id="q-exit">Exit</button></span></div>
   <div class="card"><div class="hero" id="q-hero"></div><div class="qtype" id="q-type"></div>
     <input class="answer" id="q-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
   <div class="qmsg" id="q-msg" role="status"></div>
@@ -198,6 +210,22 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
   <div class="card hidden" id="q-info" style="margin-top:14px"><div class="tabs" id="qi-tabs"></div><div class="tabbody" id="qi-body"></div></div>
 </section>
 
+<section id="v-list" class="hidden">
+  <div class="navrow" style="margin:0 0 10px"><h2 id="list-title" style="margin:0;font-size:18px;color:var(--ink)"></h2><button class="btn" id="list-back">← Home</button></div>
+  <div class="typecount" id="list-counts"></div>
+  <div id="list-grid"></div>
+</section>
+<section id="v-cram" class="hidden">
+  <div class="navrow" style="margin:0 0 10px"><h2 style="margin:0;font-size:18px;color:var(--ink)">Review more</h2><button class="btn" id="cram-back">← Home</button></div>
+  <div class="panel">
+    <p class="muted" style="margin-top:0">Extra practice with items you have already learned. It never changes their stage or review times.</p>
+    <h2>Stages</h2><div class="ckrow" id="cram-stages"></div>
+    <h2 style="margin-top:18px">Types</h2><div class="ckrow" id="cram-types"></div>
+    <h2 style="margin-top:18px">Levels <button class="btn" id="cram-all" style="min-height:32px;padding:2px 10px;margin-left:8px">All</button> <button class="btn" id="cram-none" style="min-height:32px;padding:2px 10px">None</button></h2><div class="lvck" id="cram-levels"></div>
+    <div class="cram-go"><label>How many <select id="cram-n" class="btn"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option><option value="0">All</option></select></label>
+      <button class="btn pri" id="cram-start">Start extra review</button><span class="muted" id="cram-count"></span></div>
+  </div>
+</section>
 <section id="v-summary" class="hidden"><div class="panel" id="sum"></div><p style="text-align:center" id="sum-btns"></p></section>
 
 <style>
@@ -232,6 +260,14 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     <h2 style="margin-top:22px">Skip what you already know</h2>
     <p class="muted" style="margin:0 0 10px">Marks every item up to the chosen level as Guru 1. Their first reviews are spread over the next 7 days, so you can check you still remember them.</p>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">Levels 1 to <select id="st-known" class="btn"></select><button class="btn" id="st-known-go">Mark as known</button><span class="muted" id="st-known-msg"></span></div>
+    <h2 style="margin-top:22px">Email reminders</h2>
+    <p class="muted" style="margin:0 0 6px">An email when new reviews are ready. Needs the reminder files and Gmail app password set up once in your GitHub repository.</p>
+    <label class="set">Send reminders <input type="checkbox" id="em-on"></label>
+    <label class="set">Send to <input class="tok" type="email" id="em-addr" placeholder="you@example.com" autocomplete="email" style="max-width:320px;margin:0"></label>
+    <label class="set">Quiet hours (no emails) <span>from <select id="em-qs"></select> to <select id="em-qe"></select></span></label>
+    <label class="set">Only when at least <span><select id="em-min"><option>1</option><option>5</option><option>10</option><option>20</option><option>50</option></select> reviews are ready</span></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="em-save">Save</button><button class="btn" id="em-test">Send a test email</button></div>
+    <div class="smsg" id="em-msg"></div>
     <h2 style="margin-top:22px">Sync</h2>
     <p class="muted" style="margin:0 0 10px" id="st-sync"></p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="st-syncnow">Sync now</button><button class="btn" id="st-copy">Copy backup</button><button class="btn" id="st-restore">Restore from pasted backup</button></div>
@@ -569,10 +605,10 @@ function renderHome() {
   $('lv-txt').textContent = `${g} of ${kj.length} kanji passed (Guru). Level up at ${Math.ceil(kj.length * 0.9)}.`;
   const cnt = {apprentice: 0, guru: 0, master: 0, enlightened: 0, burned: 0};
   for (const it of ITEMS) if (live(it.i)) cnt[grp(P.items[it.i][0])]++;
-  $('stages').innerHTML = Object.entries(cnt).map(([k, v]) => `<div class="stg" style="background:${GCOL[k]}"><b>${v}</b>${k[0].toUpperCase() + k.slice(1)}</div>`).join('');
+  $('stages').innerHTML = Object.entries(cnt).map(([k, v]) => `<button class="stg" data-stage="${k}" style="background:${GCOL[k]}"><b>${v}</b>${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
   const now = Date.now(), b = []; let max = 1;
-  for (let h = 0; h < 24; h++) { const s0 = Math.floor(now / HOUR) * HOUR + h * HOUR, e0 = s0 + HOUR; const n = nexts.filter(t => h === 0 ? t < e0 : t >= s0 && t < e0).length; if (n) { b.push([s0, n]); max = Math.max(max, n); } }
-  $('fc').innerHTML = b.length ? b.map(([t, n]) => `<span>${new Date(t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span><i style="width:${100 * n / max}%"></i><b>${n}</b>`).join('') : '<span class="muted" style="grid-column:1/-1">No reviews in the next 24 hours</span>';
+  for (let h = 0; h < 24; h++) { const s0 = Math.floor(now / HOUR) * HOUR + h * HOUR, e0 = s0 + HOUR; const n = nexts.filter(t => h === 0 ? t < e0 : t >= s0 && t < e0).length; if (n) { b.push([h, s0, n]); max = Math.max(max, n); } }
+  $('fc').innerHTML = b.length ? b.map(([h, t, n]) => `<button class="fcr" data-fc="${h}"><span>${h === 0 ? 'Now' : new Date(t).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span><i style="width:${100 * n / max}%"></i><b>${n}</b></button>`).join('') : '<span class="muted">No reviews in the next 24 hours</span>';
 }
 
 // ---------- mnemonic markup ----------
@@ -682,6 +718,7 @@ function startQuiz(items, mode) {
   Q = { mode, queue: qs, cur: null, state: 'ask', wrong: {}, done: {}, ok: 0, total: 0, res: [], wrapping: false };
   for (const it of items) { Q.wrong[it.i] = 0; Q.done[it.i] = new Set(); }
   $('q-wrap').classList.toggle('hidden', mode === 'lesson'); $('q-wrap').textContent = 'Wrap up';
+  $('q-mode').textContent = mode === 'cram' ? 'Extra review · does not change your SRS' : '';
   go('quiz'); nextQ();
 }
 function nextQ() {
@@ -738,6 +775,7 @@ async function showQInfo(it, tabGuess) {
 }
 function complete(it) {
   const now = Date.now(), w = Q.wrong[it.i];
+  if (Q.mode === 'cram') { Q.res.push({id: it.i, from: st(it.i), to: st(it.i), wrong: w}); return; }
   if (Q.mode === 'lesson') { setItem(it.i, 1, schedule(it, 1, now)); Q.res.push({id: it.i, from: 0, to: 1}); }
   else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now)); Q.res.push({id: it.i, from, to}); }
 }
@@ -748,6 +786,15 @@ function wrapUp() {
 }
 function finishQuiz() {
   const r = Q.res, mode = Q.mode, acc = Q.total ? Math.round(100 * Q.ok / Q.total) : 100; Q = null;
+  if (mode === 'cram') {
+    const good = r.filter(x => !x.wrong), bad = r.filter(x => x.wrong);
+    const cc = x => { const it = BY[x.id]; return `<button class="chip t-${it.t}" data-open="${it.i}"><span class="c">${charHTML(it)}</span><small>${esc(pm(it))}</small></button>`; };
+    $('sum').innerHTML = `<h2>Extra review complete</h2><p>${r.length} items · ${acc}% of answers correct</p><p class="muted">Practice only: stages and review times did not change.</p>` +
+      (bad.length ? `<h4 style="color:var(--bad)">Missed at least once (${bad.length})</h4><div class="chips">${bad.map(cc).join('')}</div>` : '') +
+      (good.length ? `<h4 style="color:var(--ok)">Correct first time (${good.length})</h4><div class="chips">${good.map(cc).join('')}</div>` : '');
+    $('sum-btns').innerHTML = '<button class="btn pri" id="sum-cram">Review more →</button> <button class="btn" id="sum-home">Home</button>';
+    refresh(); go('summary'); return;
+  }
   const up = r.filter(x => x.to > x.from), down = r.filter(x => x.to <= x.from && mode === 'review');
   const c = x => { const it = BY[x.id]; return `<button class="chip t-${it.t}" data-open="${it.i}"><span class="c">${charHTML(it)}</span><small>${STAGE[x.to]}</small></button>`; };
   let h = `<h2>${mode === 'lesson' ? 'Lessons complete' : 'Review session complete'}</h2><p>${r.length} items · ${acc}% of answers correct</p>`;
@@ -757,6 +804,74 @@ function finishQuiz() {
   $('sum').innerHTML = h; refresh();
   $('sum-btns').innerHTML = (mode === 'lesson' && S.lessons.length ? `<button class="btn pri" id="sum-more">Next lessons →</button> ` : '') + '<button class="btn" id="sum-home">Home</button>';
   go('summary');
+}
+
+
+// ============================ item lists (stage boxes, forecast rows) ============================
+const TCOL = {r: 'var(--rad)', k: 'var(--kan)', v: 'var(--voc)'};
+function showList(title, items) {
+  const tt = x => x.t === 'n' ? 'v' : x.t;
+  const n = {r: 0, k: 0, v: 0}; items.forEach(i => n[tt(i)]++);
+  $('list-title').textContent = title;
+  $('list-counts').innerHTML = [['r', 'radicals'], ['k', 'kanji'], ['v', 'vocabulary']].map(([t, w]) => `<span style="background:${TCOL[t]}">${n[t]} ${w}</span>`).join('');
+  const groups = [['r', 'Radicals'], ['k', 'Kanji'], ['v', 'Vocabulary']];
+  $('list-grid').innerHTML = items.length ? groups.map(([t, name]) => {
+    const g = items.filter(i => tt(i) === t).sort((a, b) => a.l - b.l || a.p - b.p);
+    if (!g.length) return '';
+    return `<h2>${name} (${g.length})</h2><div class="grid">${g.map(it => `<button class="tile t-${it.t}" data-open="${it.i}"><span class="c">${charHTML(it)}</span><span class="m">${esc(pm(it))}</span><i style="background:${GCOL[grp(st(it.i))]}"></i></button>`).join('')}</div>`;
+  }).join('') : '<p class="muted">Nothing here yet.</p>';
+  go('list');
+}
+function listStage(g) {
+  const items = ITEMS.filter(i => live(i.i) && grp(st(i.i)) === g);
+  showList(g[0].toUpperCase() + g.slice(1) + ' items', items);
+}
+function listHour(h) {
+  const now = Date.now(), s0 = Math.floor(now / HOUR) * HOUR + h * HOUR, e0 = s0 + HOUR;
+  const items = ITEMS.filter(i => { if (!live(i.i)) return false; const e = P.items[i.i]; if (e[0] > 8 || !e[1]) return false; return h === 0 ? e[1] < e0 : e[1] >= s0 && e[1] < e0; });
+  const label = h === 0 ? 'Reviews due now' : 'Reviews due at ' + new Date(s0).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  showList(`${label} (${items.length})`, items);
+}
+
+// ============================ review more (extra practice) ============================
+const CR = ls.get('kani-cram') || { stages: ['apprentice', 'guru'], types: ['r', 'k', 'v'], levels: null };
+function learnedLevels() { return [...new Set(ITEMS.filter(i => live(i.i)).map(i => i.l))].sort((a, b) => a - b); }
+function openCram() {
+  const lv = learnedLevels();
+  if (!CR.levels) CR.levels = lv.slice();
+  const stg = [['apprentice', 'Apprentice'], ['guru', 'Guru'], ['master', 'Master'], ['enlightened', 'Enlightened'], ['burned', 'Burned']];
+  $('cram-stages').innerHTML = stg.map(([k, n]) => `<label class="ck"><input type="checkbox" data-cs="${k}" ${CR.stages.includes(k) ? 'checked' : ''}> <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GCOL[k]}"></span>${n}</label>`).join('');
+  $('cram-types').innerHTML = [['r', 'Radicals'], ['k', 'Kanji'], ['v', 'Vocabulary']].map(([k, n]) => `<label class="ck"><input type="checkbox" data-ct="${k}" ${CR.types.includes(k) ? 'checked' : ''}> ${n}</label>`).join('');
+  $('cram-levels').innerHTML = lv.length ? lv.map(l => `<label class="ck"><input type="checkbox" data-cl="${l}" ${CR.levels.includes(l) ? 'checked' : ''}> ${l}</label>`).join('') : '<p class="muted">Finish some lessons first.</p>';
+  go('cram'); cramCount();
+}
+function cramRead() {
+  CR.stages = [...document.querySelectorAll('[data-cs]:checked')].map(x => x.dataset.cs);
+  CR.types = [...document.querySelectorAll('[data-ct]:checked')].map(x => x.dataset.ct);
+  CR.levels = [...document.querySelectorAll('[data-cl]:checked')].map(x => +x.dataset.cl);
+  ls.set('kani-cram', CR);
+}
+function cramPool() { return ITEMS.filter(i => live(i.i) && CR.stages.includes(grp(st(i.i))) && CR.types.includes(i.t === 'n' ? 'v' : i.t) && CR.levels.includes(i.l)); }
+function cramCount() { cramRead(); const n = cramPool().length; $('cram-count').textContent = n + ' matching item' + (n === 1 ? '' : 's'); $('cram-start').disabled = !n; }
+function startCram() {
+  cramRead(); const pool = shuffle(cramPool()); const n = +$('cram-n').value;
+  if (!pool.length) return;
+  startQuiz(n ? pool.slice(0, n) : pool, 'cram');
+}
+
+// ============================ email reminder settings ============================
+function renderEmail() {
+  const st0 = P.settings;
+  $('em-on').checked = !!st0.notify; $('em-addr').value = st0.email || '';
+  $('em-qs').value = st0.qs ?? 23; $('em-qe').value = st0.qe ?? 7; $('em-min').value = st0.minRev || 1;
+}
+function saveEmail() {
+  const addr = $('em-addr').value.trim();
+  if ($('em-on').checked && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setMsg('em-msg', 'Enter a valid email address first.', 'bad'); $('em-on').checked = false; return; }
+  Object.assign(P.settings, { notify: $('em-on').checked, email: addr, qs: +$('em-qs').value, qe: +$('em-qe').value, minRev: +$('em-min').value,
+    tz: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') });
+  P.st = Date.now(); Sync.meta();
+  setMsg('em-msg', P.settings.notify ? `✓ Reminders on. They go to ${addr}.` : 'Reminders are off.', 'ok');
 }
 
 // ============================ modal ============================
@@ -794,6 +909,9 @@ function renderSettings() {
   $('st-batch').value = P.settings.batch || 5; $('st-mf').checked = !!P.settings.mf; $('st-all').checked = !!P.settings.all;
   $('st-known').innerHTML = LEVELS.map(l => `<option ${l === Math.max(1, (S ? S.cur : 2) - 1) ? 'selected' : ''}>${l}</option>`).join('');
   Sync.show(Sync.status);
+  const hrs = Array.from({length: 24}, (_, h) => `<option value="${h}">${pad2(h)}:00</option>`).join('');
+  if (!$('em-qs').options.length) { $('em-qs').innerHTML = hrs; $('em-qe').innerHTML = hrs; }
+  renderEmail();
   IDB.get('info').then(i => { $('st-data').textContent = i && i.version ? `Study data: ${i.count || ITEMS.length} items, downloaded from WaniKani on ${new Date(i.version).toLocaleDateString()}.` : ''; });
 }
 function setSetting(k, v) { P.settings[k] = v; P.st = Date.now(); Sync.meta(); refresh(); }
@@ -892,8 +1010,18 @@ document.addEventListener('click', e => {
   const id = e.target.id;
   if (id === 'logo' || id === 'sum-home' || id === 'les-exit') go('home');
   if (id === 'sum-more') startLessons();
+  if (id === 'sum-cram') openCram();
+  const sg = e.target.closest('[data-stage]'); if (sg) { listStage(sg.dataset.stage); return; }
+  const fr = e.target.closest('[data-fc]'); if (fr) { listHour(+fr.dataset.fc); return; }
 });
 $('go-les').onclick = startLessons;
+$('go-cram').onclick = openCram; $('cram-back').onclick = () => go('home'); $('list-back').onclick = () => go('home');
+$('v-cram').addEventListener('change', cramCount);
+$('cram-all').onclick = () => { document.querySelectorAll('[data-cl]').forEach(x => x.checked = true); cramCount(); };
+$('cram-none').onclick = () => { document.querySelectorAll('[data-cl]').forEach(x => x.checked = false); cramCount(); };
+$('cram-start').onclick = startCram;
+$('em-save').onclick = saveEmail;
+$('em-test').onclick = () => { saveEmail(); if (!P.settings.email) return; P.settings.testAt = Date.now(); P.st = Date.now(); Sync.meta(); setMsg('em-msg', `✓ Test requested. It will arrive at ${P.settings.email} at the next check (usually within 15–30 minutes).`, 'ok'); };
 $('go-rev').onclick = () => { refresh(); if (S.reviews.length) startQuiz(shuffle(S.reviews.slice()), 'review'); };
 $('les-next').onclick = () => lesStep(1); $('les-prev').onclick = () => lesStep(-1);
 $('les-tabs').addEventListener('click', () => setTimeout(updLesBtns, 0));
