@@ -320,9 +320,6 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     <div><button class="btn" id="st-wk-go">Update data from WaniKani</button></div>
     <div class="pbar" style="margin:10px 0 0;max-width:420px"><div id="st-wk-bar"></div></div>
     <div class="smsg" id="st-wk-msg"></div>
-    <h2 style="margin-top:22px">Courses</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" id="st-switch" href="prometric.html" style="text-decoration:none;display:inline-flex;align-items:center">Open the Prometric course →</a></div>
-    <p class="muted" style="font-size:14px">Each course has its own separate progress.</p>
     <h2 style="margin-top:22px">Account</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="st-logout">Sign out</button><button class="btn" id="st-disc">Disconnect this device</button><button class="btn danger" id="st-reset">Reset all progress</button></div>
     <p class="muted" style="font-size:14px">Disconnect removes the GitHub token and the downloaded data from this device only. Your Gist keeps everything.</p>
@@ -1314,7 +1311,7 @@ async function connectGists() {
   IDS = Object.assign({}, ids);
   if (!IDS.p) {
     P.st = P.st || Date.now();
-    const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: COURSE ? `Kani Offline ${COURSE} course progress (personal)` : 'Kani Offline progress (personal)', public: false, files: { [PFILE]: { content: JSON.stringify(progressOut()) } } }) });
+    const g = await gh('/gists', { method: 'POST', body: JSON.stringify({ description: COURSE ? `${COURSE} course progress (personal)` : 'Kani Offline progress (personal)', public: false, files: { [PFILE]: { content: JSON.stringify(progressOut()) } } }) });
     IDS.p = g.id;
   }
   ls.set('kani-gh-ids' + SUF, IDS);
@@ -1451,7 +1448,7 @@ $('st-restore').onclick = () => {
   try { const b = JSON.parse(box.value); if (!b.kaniBackup || !b.progress) throw 0; const now = Date.now();
     P = Object.assign(P, b.progress); for (const e of Object.values(P.items)) e[2] = now; P.resetAt = 0; P.st = now;
     Sync.meta(); refresh(); box.classList.add('hidden'); $('st-msg').textContent = '✓ Backup restored.'; }
-  catch (e) { $('st-msg').textContent = '✗ That text is not a Kani backup.'; }
+  catch (e) { $('st-msg').textContent = '✗ That text is not a backup from this app.'; }
 };
 let resetArmed = false;
 $('st-reset').onclick = e => {
@@ -1505,9 +1502,10 @@ document.addEventListener('keydown', e => {
   $('bgart').innerHTML = out.join('');
 })();
 if (COURSE) {
-  document.title = 'Kani Offline · Prometric';
-  $('logo').innerHTML = 'Kani <span>Prometric</span>';
-  const sw = $('st-switch'); sw.href = 'index.html'; sw.textContent = '← Back to the main course';
+  document.title = 'Prometric 建設';
+  $('logo').innerHTML = 'Prometric <span>建設</span>';
+  const h1 = document.querySelector('#v-login h1, h1'); if (h1) h1.textContent = 'Prometric 建設';
+  document.querySelectorAll('p.muted').forEach(p => { if (p.textContent.startsWith('Kani keeps')) p.textContent = 'Your progress, and a copy of the study data, are kept in a secret Gist on your GitHub account. Each device needs your GitHub token once.'; });
   const sk = $('st-known'); if (sk) { const box = sk.closest('div'); box.previousElementSibling.classList.add('hidden'); box.previousElementSibling.previousElementSibling.classList.add('hidden'); box.classList.add('hidden'); }
 }
 if (authed()) enterApp();
