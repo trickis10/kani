@@ -957,7 +957,7 @@ function meaningsBlock(it) {
   return h;
 }
 let JA_VOICE;
-function jaVoice() { if (JA_VOICE === undefined && 'speechSynthesis' in window) { const v = speechSynthesis.getVoices(); if (v.length) JA_VOICE = v.find(x => /^ja/i.test(x.lang)) || null; } return JA_VOICE; }
+function jaVoice() { if (JA_VOICE === undefined && 'speechSynthesis' in window) { const v = speechSynthesis.getVoices(); if (v.length) { const ja = v.filter(x => /^ja/i.test(x.lang)); JA_VOICE = ja.find(x => /natural/i.test(x.name)) || ja.find(x => /online|kyoko|otoya|google/i.test(x.name)) || ja[0] || null; } } return JA_VOICE; }
 function say(text) {
   if (!('speechSynthesis' in window) || !text) return false;
   const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 0.9; const v = jaVoice(); if (v) u.voice = v;
