@@ -178,6 +178,8 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .card{background:var(--panel);border-radius:16px;overflow:hidden}
 .hero{display:grid;place-items:center;min-height:clamp(150px,30vw,230px);color:#fff;font:400 clamp(60px,14vw,110px)/1.1 var(--jp);padding:16px;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .hero img{height:1em;width:1em;filter:invert(1)}
+.hero .hmean{display:block;font:600 clamp(16px,3.2vw,24px)/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.92;margin-top:6px;letter-spacing:.01em}
+.sent.def{border-left:3px solid var(--muted)}.sent .lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
 .tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--panel2)}
 .tabs button{flex:1 0 auto;min-height:46px;padding:8px 14px;border:none;background:none;color:var(--muted);cursor:pointer;font-weight:600;border-bottom:3px solid transparent}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--kan)}
@@ -198,9 +200,20 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .chip .c{font:24px/1.1 var(--jp)}.chip .c img{height:1em;width:1em;filter:invert(1);vertical-align:middle}
 .chip small{font-size:12px;opacity:.92;line-height:1.25}
 .sent{background:var(--panel2);border-radius:12px;padding:12px 14px;margin-top:10px}.sent .ja{font:19px/1.6 var(--jp)}.sent .en{color:var(--muted);font-size:15px}
+.synrow{font-size:14px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.syn{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);color:var(--ink);border-radius:999px;padding:2px 4px 2px 10px}
+.syn button{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px}
+.synadd{display:inline-flex;gap:6px}.synadd input{padding:6px 10px;border-radius:8px;border:1px solid var(--line, #444);background:var(--panel2);color:var(--ink);width:170px}
+.pic{margin:14px 0 4px}.pic .frame{position:relative;overflow:hidden;border-radius:12px;background:var(--panel2);line-height:0;max-width:560px}
+.pic img{width:100%;height:auto;display:block}
+.pic .hl{position:absolute;border:3px solid #ffd23f;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 14px rgba(255,210,63,.8);animation:hlin .6s ease both}
+@keyframes hlin{from{opacity:0;transform:scale(1.15)}to{opacity:1;transform:none}}
+.pic figcaption{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.5}.pic figcaption b{color:var(--ink)}
+.pic .credit{font-size:11px;opacity:.7}.pic .credit a{color:inherit}
+#q-pic{max-width:440px;margin:0 auto}#q-pic .pic{margin-top:4px}
 .links a{display:inline-flex;align-items:center;min-height:40px;margin:8px 8px 0 0;padding:4px 14px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
 .dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-.dots button{width:44px;height:44px;border-radius:9px;border:none;color:#fff;font:18px var(--jp);opacity:.45;cursor:pointer}
+.dots button{min-width:44px;padding:0 9px;white-space:nowrap;height:44px;border-radius:9px;border:none;color:#fff;font:18px var(--jp);opacity:.45;cursor:pointer}
 .dots button.on{opacity:1;outline:3px solid var(--ink)}.dots img{height:20px;filter:invert(1)}
 </style>
 <section id="v-lesson" class="hidden">
@@ -213,7 +226,18 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 
 <style>
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;color:var(--muted);font-size:14px}
-.qtype{text-align:center;padding:10px;font-weight:700}
+.qtype{text-align:center;padding:10px;font-weight:700;letter-spacing:.04em;transition:background-color .25s,color .25s}
+.qtype b{font-size:1.15em}
+.arow{position:relative}.arow .answer{padding-right:64px;padding-left:64px}
+.anext{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:10px;border:none;font-size:22px;cursor:pointer;background:rgba(0,0,0,.12);color:inherit;transition:transform .15s,background-color .2s}
+.anext:hover{background:rgba(0,0,0,.22)}.anext:active{transform:translateY(-50%) scale(.92)}
+#v-quiz.km .qtype{background:#e9edf7;color:#1d2a4d}#v-quiz.km .answer:not(.ok):not(.bad){background:#fff;color:#111;box-shadow:inset 0 0 0 3px #3d6fd8}#v-quiz.km .anext{color:#1d2a4d}
+#v-quiz.kr .qtype{background:#2a2433;color:#ffd7f0}#v-quiz.kr .answer:not(.ok):not(.bad){background:#3a3245;color:#fff;box-shadow:inset 0 0 0 3px #e0389a}#v-quiz.kr .anext{color:#fff;background:rgba(255,255,255,.14)}
+#v-quiz.kr .answer::placeholder{color:#c9b8d6}
+.lvfloat{position:fixed;left:50%;top:38%;transform:translate(-50%,0);pointer-events:none;font-weight:800;font-size:20px;padding:8px 16px;border-radius:999px;opacity:0;z-index:50;white-space:nowrap}
+.lvfloat.up{background:var(--ok);color:#fff;animation:lvup 1.3s ease-out}.lvfloat.down{background:var(--bad);color:#fff;animation:lvdown 1.3s ease-out}
+@keyframes lvup{0%{opacity:0;transform:translate(-50%,16px)}20%{opacity:1;transform:translate(-50%,0)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px)}}
+@keyframes lvdown{0%{opacity:0;transform:translate(-50%,-16px)}20%{opacity:1;transform:translate(-50%,0)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,40px)}}
 .qtype.meaning{background:light-dark(#e8e8ee,#e8e8ee);color:#222}.qtype.reading{background:#33333f;color:#fff}
 .answer{display:block;width:100%;border:none;outline:none;padding:16px;font:26px var(--jp);text-align:center;background:#fff;color:#111}
 .answer.ok{background:var(--ok);color:#fff}.answer.bad{background:var(--bad);color:#fff}
@@ -224,8 +248,10 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 <section id="v-quiz" class="hidden">
   <div class="qhead"><span><span id="q-left"></span> <span id="q-mode" style="color:var(--warn)"></span></span><span id="q-acc"></span><span><button class="btn" id="q-wrap">Wrap up</button> <button class="btn" id="q-exit">Exit</button></span></div>
   <div class="card"><div class="hero" id="q-hero"></div><div class="qtype" id="q-type"></div>
-    <input class="answer" id="q-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+    <div class="arow"><input class="answer" id="q-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="anext" id="q-next" aria-label="Submit / next">➜</button></div></div>
+  <div class="lvfloat" id="q-float" aria-hidden="true"></div>
   <div class="qmsg" id="q-msg" role="status"></div>
+  <div id="q-pic"></div>
   <div class="qbtns"><button class="btn pri" id="q-go">Submit</button><button class="btn hidden" id="q-info-btn">Item info</button></div>
   <div class="card hidden" id="q-info" style="margin-top:14px"><div class="tabs" id="qi-tabs"></div><div class="tabbody" id="qi-body"></div></div>
 </section>
@@ -313,6 +339,11 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     </div>
     <textarea id="st-bk" class="hidden" placeholder="Paste a backup here, then press Restore again"></textarea>
     <p class="muted" id="st-msg"></p>
+    <div id="st-course" class="hidden"><h2 style="margin-top:22px">Course file</h2>
+    <p class="muted" style="margin:0 0 10px" id="st-course-info"></p>
+    <label class="btn">Update course file<input type="file" accept=".json,application/json" id="st-course-file" class="hidden"></label>
+    <p class="muted" style="font-size:14px">Your progress is kept. Other devices pick up the new file automatically.</p>
+    <div class="smsg" id="st-course-msg" role="status"></div></div>
     <h2 style="margin-top:22px">Study data</h2>
     <p class="muted" style="margin:0 0 10px" id="st-data"></p>
     <p class="muted" style="margin:0 0 10px">To get WaniKani's latest changes, make a temporary WaniKani API token, paste it here and press Update. Your progress is kept. Delete the token afterwards.</p>
@@ -518,7 +549,10 @@ function toKana(input, final) {
 const k2h = s => s.replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
 
 // ---------- answer checking ----------
-const normM = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const normM = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’'"]/g, '').replace(/(\d)[.,](\d)/g, '$1$2').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const unbr = s => s.replace(/\s*[(（][^)）]*[)）]/g, '').trim(); // "nail removal (after stripping forms)" also accepts "nail removal"
+let ALLOW_DIGITS = null; // digits may be typed only if some accepted meaning has one
+const allowDigits = () => ALLOW_DIGITS ?? (ALLOW_DIGITS = ITEMS.some(it => (it.m || []).concat(it.w || []).some(x => /\d/.test(x))));
 function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({length: m + 1}, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return d[m][n]; }
 const tol = n => n <= 3 ? 0 : n <= 5 ? 1 : n <= 7 ? 2 : 2 + Math.floor(n / 7);
 function checkMeaning(it, ans, syn) {
@@ -526,9 +560,12 @@ function checkMeaning(it, ans, syn) {
   const a = normM(ans); if (!a) return 'empty';
   const strip = x => x.replace(/^(to|a|an|the) /, '');
   if ((it.b || []).some(b => normM(b) === a)) return 'wrong';
-  const acc = it.m.concat(it.w || [], syn || []).map(normM);
+  const raw = it.m.concat(it.w || [], syn || []);
+  const acc = [...new Set(raw.flatMap(m => [normM(m), normM(unbr(m))]).filter(Boolean))];
   for (const m of acc) if (a === m || strip(a) === strip(m)) return 'correct';
-  for (const m of acc) { const mm = strip(m); if (lev(strip(a), mm) <= tol(mm.length)) return 'close'; }
+  let best = null, bd = 1e9;
+  for (const m of acc) { const mm = strip(m), d = lev(strip(a), mm); if (d <= tol(mm.length) && d < bd) { bd = d; best = m; } }
+  if (best) { checkMeaning.near = best; return 'close'; }
   return 'wrong';
 }
 function checkReading(it, ans) {
@@ -712,7 +749,7 @@ async function details(L) {
 }
 let CORE = null, CDATA = null, CSET = null, CDAYS = 0;
 function useCore(d) {
-  CORE = d; ITEMS = d.items; SRS = d.srs; BY = {}; BYCHAR = {};
+  CORE = d; ITEMS = d.items; SRS = d.srs; BY = {}; BYCHAR = {}; ALLOW_DIGITS = null;
   for (const it of ITEMS) { BY[it.i] = it; if (it.t === 'k' || it.t === 'r') BYCHAR[it.t + it.c] = it; }
   LEVELS = [...new Set(ITEMS.map(i => i.l))].sort((a, b) => a - b);
   for (const k in DET) delete DET[k];
@@ -727,11 +764,13 @@ function applyCourse(c) {
   for (const it of c.items) BY[it.i] = it;
   const days = Math.max(1, Math.round((parseDay(c.deadline) - parseDay(c.start)) / 864e5) + 1), per = Math.ceil(c.order.length / days);
   CDAYS = days;
+  ALLOW_DIGITS = null;
   ITEMS = c.order.map((id, idx) => {
     const base = BY[id]; if (!base) return null;
     const it = Object.assign({}, base, { l: Math.floor(idx / per) + 1, wl: base.l, p: idx, s: 2 });
     if (c.am[id]) it.am = c.am[id];
     if (c.det[id]) it.cd = c.det[id];
+    if (c.img && c.img[id]) it.pic = c.img[id];
     return it;
   }).filter(Boolean);
   for (const it of ITEMS) BY[it.i] = it;
@@ -751,9 +790,24 @@ async function ensureCourse() {
   if (GHT && (!IDS.p || !IDS.d)) { try { await connectGists(); } catch (e) {} }
   let c = await IDB.get('course' + SUF);
   if (!c && IDS.d) { try { const g = await gh('/gists/' + IDS.d); c = await readGistFile(g, CFILE); if (c) await IDB.set('course' + SUF, c); } catch (e) {} }
-  if (c) { applyCourse(c); return true; }
+  if (c) { applyCourse(c); courseCheck(c); return true; }
   show('setup'); for (const id of ['s-gh', 's-wk']) $(id).classList.add('hidden'); $('s-course').classList.remove('hidden');
   return false;
+}
+async function courseCheck(mine) {
+  if (!IDS.d) return;
+  try {
+    const g = await gh('/gists/' + IDS.d); const c = await readGistFile(g, CFILE);
+    if (c && (c.v || 0) > (mine.v || 0)) { await IDB.set('course' + SUF, c); applyCourse(c); if (S) refresh(); }
+  } catch (e) {}
+}
+async function useCourseFile(f, msgId) {
+  const c = JSON.parse(await f.text());
+  if (!c || c.id !== COURSE || !Array.isArray(c.order)) throw new Error(`This is not the ${COURSE} course file.`);
+  setMsg(msgId, 'Saving the course to your Gist…');
+  await IDB.set('course' + SUF, c);
+  if (IDS.d) await gh('/gists/' + IDS.d, { method: 'PATCH', body: JSON.stringify({ files: { [CFILE]: { content: JSON.stringify(c) } } }) });
+  return c;
 }
 async function storeData(core, det, info) {
   await IDB.set('core', core);
@@ -893,7 +947,9 @@ function meaningsBlock(it) {
   let h = `<div class="mean">${esc(shown[0] || '')}</div>`;
   if (alt.length) h += `<div class="alt">${esc(alt.join(', '))}</div>`;
   if (it.w) h += `<div class="alt" style="font-size:14px">Also accepted: ${esc(it.w.join(', '))}</div>`;
-  const syn = P.syn[it.i] || []; if (syn.length) h += `<div class="alt" style="font-size:14px">Your synonyms: ${esc(syn.join(', '))}</div>`;
+  const syn = P.syn[it.i] || [];
+  h += `<div class="synrow" data-syn="${it.i}">${syn.length ? 'Your synonyms: ' + syn.map((x, k) => `<span class="syn">${esc(x)}<button data-delsyn="${k}" aria-label="Remove">×</button></span>`).join(' ') : ''}
+    <span class="synadd"><input placeholder="Add your own answer" maxlength="40"><button class="btn" data-addsyn>Add</button></span></div>`;
   if (it.ps) h += `<div class="alt" style="font-size:14px">${esc(it.ps.join(' · '))}</div>`;
   return h;
 }
@@ -905,6 +961,13 @@ function readingsBlock(it) {
     return `<div class="rds">${col('o', "On'yomi")}${col('k', "Kun'yomi")}${col('n', 'Nanori')}</div>`;
   }
   return `<div class="rds">${rs.map(r => `<div class="${r[3] ? '' : 'dim'}"><small>${r[2] ? 'Reading' : 'Also'}</small><span class="v">${esc(r[0])}</span></div>`).join('')}</div>`;
+}
+// photo with the relevant part highlighted (course words only)
+function picHTML(it) {
+  const p = it.pic; if (!p || !p.u) return '';
+  const b = p.b ? `<div class="hl" style="left:${p.b[0]}%;top:${p.b[1]}%;width:${p.b[2]}%;height:${p.b[3]}%"></div>` : '';
+  return `<figure class="pic"><div class="frame"><img src="${esc(p.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()">${b}</div>` +
+    `<figcaption>${p.cap ? `<b>${esc(it.c)}</b>: ${esc(p.cap)}${p.b ? ' (highlighted)' : ''}<br>` : ''}<span class="credit">Photo: ${p.by ? esc(p.by) + ', ' : ''}<a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(p.site || 'source')}</a>${p.lic ? ' · ' + esc(p.lic) : ''}</span></figcaption></figure>`;
 }
 // tabs for each type: [label, render(it, det)]
 function tabsFor(it, where) {
@@ -930,14 +993,14 @@ function tabsFor(it, where) {
   ];
   const q = encodeURIComponent(it.c);
   const links = `<div class="links"><a target="_blank" rel="noopener" href="https://yourei.jp/${q}">📖 例文</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(it.c + ' 使い分け')}">⚖ 使い分け</a><a target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${q}">📷 写真</a><a target="_blank" rel="noopener" href="https://jisho.org/search/${q}">Jisho</a></div>`;
-  const ctx = d => ((d.cs || []).length ? d.cs.map(s => `<div class="sent"><div class="ja">${esc(s[0])}</div><div class="en">${esc(s[1])}</div></div>`).join('') : '<p class="muted">No example sentences.</p>') + links;
+  const ctx = d => ((d.cs || []).length ? d.cs.map(s => `<div class="sent${s[2] === 'def' ? ' def' : ''}">${s[2] === 'def' ? '<div class="lbl">Textbook explanation</div>' : ''}<div class="ja">${esc(s[0])}</div><div class="en">${esc(s[1])}</div></div>`).join('') : '<p class="muted">No example sentences.</p>') + links;
   if (it.t === 'n') return [
     ['Meaning', d => meaningsBlock(it) + box('Explanation', d.mm)],
     ['Context', ctx],
   ];
   return [
     ['Kanji', d => `<p class="muted" style="margin-top:0">Kanji used in this word:</p><div class="chips">${comps().map(chip).join('')}</div>`],
-    ['Meaning', d => meaningsBlock(it) + box('Meaning explanation', d.mm)],
+    ['Meaning', d => meaningsBlock(it) + picHTML(it) + box('Meaning explanation', d.mm)],
     ['Reading', d => readingsBlock(it) + box('Reading explanation', d.rm)],
     ['Context', ctx],
   ];
@@ -968,10 +1031,10 @@ async function startLessons() {
 }
 async function showLesson(k, tab = 0) {
   L.k = k; const it = L.items[k];
-  $('les-hero').className = 'hero t-' + it.t; $('les-hero').innerHTML = `<span class="pop">${charHTML(it)}</span>`;
+  $('les-hero').className = 'hero t-' + it.t; $('les-hero').innerHTML = `<span class="pop">${charHTML(it)}<span class="hmean">${esc((it.md || it.m || [])[0] || '')}</span></span>`;
   $('les-prog').textContent = `${TNAME[it.t]} · ${COURSE ? 'Day' : 'Level'} ${it.l} · Lesson ${k + 1} of ${L.items.length}`;
   await LV.show(it, tab === 'last' ? tabsFor(it, 'lesson').length - 1 : tab, 'lesson');
-  $('les-dots').innerHTML = L.items.map((x, j) => `<button class="t-${x.t} ${j === k ? 'on' : ''}" data-les="${j}" aria-label="Lesson ${j + 1}">${x.img ? `<img src="${x.img}" alt="">` : esc([...x.c][0] || '?')}</button>`).join('');
+  $('les-dots').innerHTML = L.items.map((x, j) => `<button class="t-${x.t} ${j === k ? 'on' : ''}" data-les="${j}" aria-label="Lesson ${j + 1}">${x.img ? `<img src="${x.img}" alt="">` : esc(x.c || '?')}</button>`).join('');
   updLesBtns();
 }
 function updLesBtns() { const last = L.k === L.items.length - 1 && LV.i === LV.tabs.length - 1; $('les-next').textContent = last ? 'Start quiz →' : 'Next →'; $('les-prev').disabled = L.k === 0 && LV.i === 0; }
@@ -1001,11 +1064,12 @@ function nextQ() {
   const it = BY[Q.cur.id];
   $('q-hero').className = 'hero t-' + it.t; $('q-hero').innerHTML = `<span class="pop">${charHTML(it)}</span>`;
   $('q-type').className = 'qtype ' + (Q.cur.k === 'm' ? 'meaning' : 'reading');
-  $('q-type').innerHTML = `${TNAME[it.t]} <b>${Q.cur.k === 'm' ? (it.t === 'r' ? 'Name' : 'Meaning') : 'Reading'}</b>`;
+  $('v-quiz').classList.toggle('km', Q.cur.k === 'm'); $('v-quiz').classList.toggle('kr', Q.cur.k === 'r');
+  $('q-type').innerHTML = `${TNAME[it.t]} <b>${Q.cur.k === 'm' ? (it.t === 'r' ? 'Name' : 'Meaning') : 'Reading 読み'}</b>`;
   const inp = $('q-in'); inp.value = ''; inp.className = 'answer'; inp.readOnly = false;
-  inp.placeholder = Q.cur.k === 'm' ? 'Answer in English' : '答え (type romaji or kana)'; inp.lang = Q.cur.k === 'r' ? 'ja' : 'en';
+  inp.placeholder = Q.cur.k === 'm' ? 'Meaning, in English' : '読み: reading (type romaji or kana)'; Q.lock = 0; inp.lang = Q.cur.k === 'r' ? 'ja' : 'en';
   $('q-msg').textContent = ''; $('q-msg').className = 'qmsg'; $('q-go').textContent = 'Submit';
-  $('q-info').classList.add('hidden'); $('q-info-btn').classList.add('hidden');
+  $('q-info').classList.add('hidden'); $('q-info-btn').classList.add('hidden'); $('q-pic').innerHTML = '';
   const left = new Set(Q.queue.map(q => q.id).concat(Q.cur.id)).size;
   $('q-left').textContent = `${left} item${left === 1 ? '' : 's'} left`;
   $('q-acc').textContent = Q.total ? Math.round(100 * Q.ok / Q.total) + '% correct' : '';
@@ -1014,32 +1078,34 @@ function nextQ() {
 function warn(msg) { const inp = $('q-in'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); $('q-msg').textContent = msg; $('q-msg').className = 'qmsg warn'; }
 function submit() {
   if (!Q) return;
-  if (Q.state === 'answered') return nextQ();
+  if (Q.state === 'answered') { if (Date.now() < (Q.lock || 0)) return; return nextQ(); }
   const it = BY[Q.cur.id], inp = $('q-in'), val = inp.value; let res;
   if (Q.cur.k === 'm') {
     res = checkMeaning(it, val, P.syn[it.i]);
-    if (res === 'empty') return; if (res === 'kana') return warn('We want the meaning in English, not the reading.');
+    if (res === 'empty') return; if (res === 'kana') return warn('This one asks for the MEANING in English, not the reading.');
   } else {
     res = checkReading(it, val);
-    if (res === 'empty') return; if (res === 'not-kana') return warn('Type the reading in kana. Romaji converts automatically.');
-    if (res === 'other') { const prim = (it.r.find(r => r[2]) || [])[1]; return warn(it.t === 'k' ? `That's a valid reading, but we want the ${prim === 'k' ? "kun'yomi" : prim === 'n' ? 'nanori' : "on'yomi"}.` : 'That reading is not accepted here. Try again.'); }
+    if (res === 'wrong') { const kv = k2h(toKana(val, true)); if (it.m.concat(P.syn[it.i] || []).some(m => { const r = normM(m).replace(/ /g, ''); return r && k2h(toKana(r, true)) === kv; })) res = 'not-kana'; } // typed the English meaning, turned into kana
+    if (res === 'empty') return; if (res === 'not-kana') return warn('This one asks for the READING (読み), not the meaning. Romaji turns into kana as you type.');
+    if (res === 'other') { const prim = (it.r.find(r => r[2]) || [])[1]; return warn(it.t === 'k' ? `That's a real reading of this kanji, but we want the ${prim === 'k' ? "kun'yomi" : prim === 'n' ? 'nanori' : "on'yomi"} here.` : 'That reading exists but is not the one taught here. Try again.'); }
     inp.value = k2h(toKana(val, true));
   }
   Q.state = 'answered'; inp.readOnly = true; Q.total++; $('q-go').textContent = 'Next →';
   const good = res === 'correct' || res === 'close';
   if (good) {
     Q.ok++; inp.classList.add('ok');
-    if (res === 'close') { $('q-msg').textContent = `Close enough. The answer is "${pm(it)}".`; $('q-msg').className = 'qmsg ok'; }
+    if (res === 'close') { $('q-msg').textContent = `Close enough: the spelling is "${checkMeaning.near || pm(it)}".`; $('q-msg').className = 'qmsg ok'; }
     Q.done[it.i].add(Q.cur.k);
     if (Q.done[it.i].size === ((it.t === 'k' || it.t === 'v') ? 2 : 1)) complete(it);
   } else {
-    inp.classList.add('bad'); Q.wrong[it.i]++;
+    inp.classList.add('bad'); Q.wrong[it.i]++; Q.lock = Date.now() + 900;
     const ans = Q.cur.k === 'm' ? pm(it) : (it.r || []).filter(r => r[3]).map(r => r[0]).join('、');
     $('q-msg').innerHTML = `Correct answer: <span class="jp">${esc(ans)}</span>`; $('q-msg').className = 'qmsg bad';
     Q.queue.splice(Math.min(Q.queue.length, 3 + Math.floor(Math.random() * 6)), 0, {id: it.i, k: Q.cur.k});
     showQInfo(it, Q.cur.k === 'm' ? 1 : 2);
   }
   $('q-info-btn').classList.remove('hidden');
+  if (it.pic && (good || Q.cur.k === 'r')) $('q-pic').innerHTML = picHTML(it); // a wrong meaning opens the Meaning tab, which has the photo
 }
 async function showQInfo(it, tabGuess) {
   const tabs = tabsFor(it); let i = 0;
@@ -1050,8 +1116,12 @@ async function showQInfo(it, tabGuess) {
 function complete(it) {
   const now = Date.now(), w = Q.wrong[it.i];
   if (Q.mode === 'cram') { Q.res.push({id: it.i, from: st(it.i), to: st(it.i), wrong: w}); return; }
-  if (Q.mode === 'lesson') { setItem(it.i, 1, schedule(it, 1, now), {learned: now}); Q.res.push({id: it.i, from: 0, to: 1}); }
-  else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now), w ? {wrong: now} : {}); Q.res.push({id: it.i, from, to}); }
+  if (Q.mode === 'lesson') { setItem(it.i, 1, schedule(it, 1, now), {learned: now}); Q.res.push({id: it.i, from: 0, to: 1}); lvFloat(true, STAGE[1]); }
+  else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now), w ? {wrong: now} : {}); Q.res.push({id: it.i, from, to}); lvFloat(to > from, STAGE[to]); }
+}
+function lvFloat(up, name) {
+  const f = $('q-float'); f.className = 'lvfloat'; void f.offsetWidth;
+  f.textContent = (up ? '▲ ' : '▼ ') + name; f.className = 'lvfloat ' + (up ? 'up' : 'down');
 }
 function wrapUp() {
   if (!Q || Q.wrapping) return; Q.wrapping = true;
@@ -1190,8 +1260,7 @@ async function openItem(id) {
   $('m-hero').className = 'hero t-' + it.t; $('m-hero').innerHTML = charHTML(it);
   const e = P.items[id], s0 = st(id);
   $('m-info').innerHTML = `<span>${TNAME[it.t]} · ${COURSE ? 'Day' : 'Level'} ${it.l} · <b>${live(id) ? STAGE[s0] + (s0 < 9 && e[1] ? ', next review ' + when(e[1]) : '') : (S && S.unlocked.has(id) ? 'Lesson available' : 'Locked')}</b></span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap"><select id="m-stage" aria-label="Set stage">${STAGE.map((n, k) => `<option value="${k}" ${k === s0 ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" id="m-setst">Set</button>
-    <input id="m-syn" placeholder="Add synonym" size="12"><button class="btn" id="m-addsyn">Add</button></span>`;
+    <span style="display:flex;gap:6px;flex-wrap:wrap"><select id="m-stage" aria-label="Set stage">${STAGE.map((n, k) => `<option value="${k}" ${k === s0 ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="btn" id="m-setst">Set</button></span>`;
   const md = $('modal'); if (md.classList.contains('hidden')) openOv(md); md.dataset.id = id;
   await MV.show(it, 0);
 }
@@ -1276,6 +1345,7 @@ function closeLevelUp(then) {
 
 // ============================ settings ============================
 function renderSettings() {
+  if (COURSE && CDATA) { $('st-course').classList.remove('hidden'); $('st-course-info').textContent = `${CDATA.order.length} lessons, ${Object.keys(CDATA.img || {}).length} photos` + (CDATA.v ? ` · file version ${new Date(CDATA.v).toLocaleString()}` : '') + '.'; }
   $('st-batch').value = P.settings.batch || 5; $('st-mf').checked = !!P.settings.mf; $('st-all').checked = !!P.settings.all;
   $('st-known').innerHTML = LEVELS.map(l => `<option ${l === Math.max(1, (S ? S.cur : 2) - 1) ? 'selected' : ''}>${l}</option>`).join('');
   Sync.info();
@@ -1362,14 +1432,16 @@ $('s-wk-go').onclick = async () => {
 $('s-course-file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
-    const c = JSON.parse(await f.text());
-    if (!c || c.id !== COURSE || !Array.isArray(c.order)) throw new Error(`This is not the ${COURSE} course file.`);
-    setMsg('s-course-msg', 'Saving the course to your Gist…');
-    await IDB.set('course' + SUF, c);
-    if (IDS.d) await gh('/gists/' + IDS.d, { method: 'PATCH', body: JSON.stringify({ files: { [CFILE]: { content: JSON.stringify(c) } } }) });
+    const c = await useCourseFile(f, 's-course-msg');
     setMsg('s-course-msg', `✓ ${c.order.length} lessons imported.`, 'ok');
     applyCourse(c); setTimeout(startMain, 600);
   } catch (err) { setMsg('s-course-msg', err.message || 'Could not read that file.', 'bad'); }
+  e.target.value = '';
+});
+$('st-course-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const c = await useCourseFile(f, 'st-course-msg'); applyCourse(c); refresh(); renderSettings(); setMsg('st-course-msg', `✓ Updated: ${c.order.length} lessons, ${Object.keys(c.img || {}).length} photos. Progress kept.`, 'ok'); }
+  catch (err) { setMsg('st-course-msg', err.message || 'Could not read that file.', 'bad'); }
   e.target.value = '';
 });
 $('l-form').addEventListener('submit', async e => {
@@ -1423,14 +1495,43 @@ $('les-next').onclick = () => lesStep(1); $('les-prev').onclick = () => lesStep(
 $('les-tabs').addEventListener('click', () => setTimeout(updLesBtns, 0));
 $('q-go').onclick = submit; $('q-wrap').onclick = wrapUp; $('q-exit').onclick = () => { Q = null; go('home'); };
 $('q-info-btn').onclick = () => { if ($('q-info').classList.contains('hidden')) showQInfo(BY[Q ? Q.cur.id : 0] || BY[QV.it.i], 1); else $('q-info').classList.add('hidden'); };
-$('q-in').addEventListener('input', e => { if (Q && Q.cur && Q.cur.k === 'r' && Q.state === 'ask') { const c = toKana(e.target.value, false); if (c !== e.target.value) e.target.value = c; } });
+$('q-in').addEventListener('input', e => {
+  if (!Q || !Q.cur || Q.state !== 'ask' || e.isComposing) return;
+  const el = e.target; let v = el.value;
+  // only letters, spaces, dash (and digits when some answer has one); kana are kept so a wrong-box answer can be pointed out
+  v = Q.cur.k === 'm' ? v.replace(allowDigits() ? /[^A-Za-z0-9 \-\u3040-\u30ff\u4e00-\u9fff]/g : /[^A-Za-z \-\u3040-\u30ff\u4e00-\u9fff]/g, '')
+                      : v.replace(/[^A-Za-z\-\u3040-\u30ff\u30fc]/g, '');
+  if (Q.cur.k === 'r') v = toKana(v, false);
+  if (v !== el.value) el.value = v;
+});
+$('q-in').addEventListener('compositionend', e => e.target.dispatchEvent(new Event('input')));
+$('q-next').onclick = () => { submit(); if (Q && Q.state === 'ask') $('q-in').focus(); };
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !Q || $('v-quiz').classList.contains('hidden') || e.target === $('q-in')) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,button,#modal,#side')) return;
+  e.preventDefault(); submit();
+});
+$('v-quiz').addEventListener('click', e => { if (Q && Q.state === 'ask' && !e.target.closest('input,button,a,select,#q-info')) $('q-in').focus(); });
+window.addEventListener('focus', () => { if (Q && Q.state === 'ask' && !$('v-quiz').classList.contains('hidden')) $('q-in').focus(); });
 $('q-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
 $('m-close').onclick = closeModal; $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 $('modal').addEventListener('click', e => {
   const id = +$('modal').dataset.id;
   if (e.target.id === 'm-setst') { const v = +$('m-stage').value; if (v === 0) { P.items[id] = [0, null, Date.now(), 0]; Sync.dirty(BY[id].l); } else setItem(id, v, schedule(BY[id], v, Date.now())); refresh(); openItem(id); }
-  if (e.target.id === 'm-addsyn') { const v = $('m-syn').value.trim(); if (v) { (P.syn[id] = P.syn[id] || []).push(v); P.st = Date.now(); Sync.meta(); openItem(id); } }
 });
+function synEdit(row, fn) {
+  const id = +row.dataset.syn, list = (P.syn[id] || []).slice(); fn(list);
+  if (list.length) P.syn[id] = list; else delete P.syn[id];
+  P.st = Date.now(); Sync.meta();
+  const tmp = document.createElement('div'); tmp.innerHTML = meaningsBlock(BY[id]);
+  row.replaceWith(tmp.querySelector('.synrow'));
+}
+document.addEventListener('click', e => {
+  const row = e.target.closest && e.target.closest('.synrow'); if (!row) return;
+  if (e.target.matches('[data-addsyn]')) { const v = row.querySelector('input').value.trim().replace(/\s+/g, ' '); if (v) synEdit(row, l => { if (!l.some(x => normM(x) === normM(v))) l.push(v); }); }
+  if (e.target.matches('[data-delsyn]')) synEdit(row, l => l.splice(+e.target.dataset.delsyn, 1));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('.synadd')) { e.preventDefault(); e.stopPropagation(); e.target.closest('.synrow').querySelector('[data-addsyn]').click(); } }, true);
 $('search').addEventListener('input', renderBrowse);
 $('st-batch').onchange = e => setSetting('batch', Math.max(1, Math.min(20, +e.target.value || 5)));
 $('st-mf').onchange = e => setSetting('mf', e.target.checked);
