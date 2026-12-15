@@ -1136,6 +1136,7 @@ function complete(it) {
 function lvFloat(up, name) {
   const f = $('q-float'); f.className = 'lvfloat'; void f.offsetWidth;
   f.textContent = (up ? '▲ ' : '▼ ') + name; f.className = 'lvfloat ' + (up ? 'up' : 'down');
+  f.onanimationend = () => { f.className = 'lvfloat'; }; // done: don't replay when the quiz screen is shown again
 }
 function wrapUp() {
   if (!Q || Q.wrapping) return; Q.wrapping = true;
