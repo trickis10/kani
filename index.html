@@ -204,6 +204,8 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .syn{display:inline-flex;align-items:center;gap:4px;background:var(--panel2);color:var(--ink);border-radius:999px;padding:2px 4px 2px 10px}
 .syn button{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:0 4px}
 .synadd{display:inline-flex;gap:6px}.synadd input{padding:6px 10px;border-radius:8px;border:1px solid var(--line, #444);background:var(--panel2);color:var(--ink);width:170px}
+.say{border:none;background:var(--panel2);color:var(--ink);border-radius:999px;width:42px;height:42px;font-size:19px;cursor:pointer;margin-top:10px;transition:transform .15s,background-color .2s}
+.say:hover{transform:scale(1.08)}.say:active{transform:scale(.92)}
 .pic{margin:14px 0 4px}.pic .frame{position:relative;overflow:hidden;border-radius:12px;background:var(--panel2);line-height:0;max-width:560px}
 .pic img{width:100%;height:auto;display:block}
 .pic .hl{position:absolute;border:3px solid #ffd23f;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 14px rgba(255,210,63,.8);animation:hlin .6s ease both}
@@ -252,7 +254,7 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
   <div class="lvfloat" id="q-float" aria-hidden="true"></div>
   <div class="qmsg" id="q-msg" role="status"></div>
   <div id="q-pic"></div>
-  <div class="qbtns"><button class="btn pri" id="q-go">Submit</button><button class="btn hidden" id="q-info-btn">Item info</button></div>
+  <div class="qbtns"><button class="btn pri" id="q-go">Submit</button><button class="btn hidden" id="q-say" title="Play pronunciation">🔊</button><button class="btn hidden" id="q-info-btn" title="Shortcut: F">Item info <small style="opacity:.6">(F)</small></button></div>
   <div class="card hidden" id="q-info" style="margin-top:14px"><div class="tabs" id="qi-tabs"></div><div class="tabbody" id="qi-body"></div></div>
 </section>
 
@@ -299,8 +301,8 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
   <div class="panel">
     <p class="muted" style="margin-top:0">Extra practice with items you have already learned. It never changes their stage or review times.</p>
     <h2>Quick picks</h2>
-    <div class="ckrow" style="margin-bottom:6px"><button class="btn" id="cram-recent">Recent lessons, last 7 days <b id="cram-recent-n"></b></button><button class="btn" id="cram-mist">Recent mistakes, last 7 days <b id="cram-mist-n"></b></button></div>
-    <p class="muted" style="font-size:14px;margin:0 0 16px">Lessons and review mistakes are recorded from this version of the app onward. "How many" below also applies here.</p>
+    <div class="ckrow" style="margin-bottom:6px"><button class="btn" id="cram-recent">Recent lessons, last 7 days <b id="cram-recent-n"></b></button><button class="btn" id="cram-mist">Recent mistakes, last 7 days <b id="cram-mist-n"></b></button><button class="btn" id="cram-trouble">Trouble words, missed 3+ times <b id="cram-trouble-n"></b></button></div>
+    <p class="muted" style="font-size:14px;margin:0 0 16px">Lessons and review mistakes are recorded from this version of the app onward; mistake counts for "Trouble words" start from Dec 15. "How many" below also applies here.</p>
     <h2>Or choose</h2>
     <h2>Stages</h2><div class="ckrow" id="cram-stages"></div>
     <h2 style="margin-top:18px">Types</h2><div class="ckrow" id="cram-types"></div>
@@ -638,7 +640,8 @@ function setItem(id, stage, next, extra = {}) {
   const valid = old && old[2] >= P.resetAt;
   const wasPassed = valid && (old[3] || old[0] >= 5);
   const learned = extra.learned ?? (valid ? old[4] || 0 : 0), wrongAt = extra.wrong ?? (valid ? old[5] || 0 : 0);
-  P.items[id] = [stage, next, Date.now(), (wasPassed || stage >= 5) ? 1 : 0, learned, wrongAt];
+  const misses = (valid ? old[6] || 0 : 0) + (extra.miss || 0);
+  P.items[id] = [stage, next, Date.now(), (wasPassed || stage >= 5) ? 1 : 0, learned, wrongAt, misses];
   Sync.dirty(BY[id].l);
 }
 
@@ -953,14 +956,23 @@ function meaningsBlock(it) {
   if (it.ps) h += `<div class="alt" style="font-size:14px">${esc(it.ps.join(' · '))}</div>`;
   return h;
 }
+let JA_VOICE;
+function jaVoice() { if (JA_VOICE === undefined && 'speechSynthesis' in window) { const v = speechSynthesis.getVoices(); if (v.length) JA_VOICE = v.find(x => /^ja/i.test(x.lang)) || null; } return JA_VOICE; }
+function say(text) {
+  if (!('speechSynthesis' in window) || !text) return false;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = 0.9; const v = jaVoice(); if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
+}
+const sayBtn = it => (it.t === 'k' || it.t === 'v' || it.t === 'n') && 'speechSynthesis' in window ? `<button class="say" data-say="${esc(primReading(it))}" aria-label="Play pronunciation" title="Play pronunciation">🔊</button>` : '';
+const primReading = it => { const rs = it.r || []; const r = rs.find(x => x[2]) || rs.find(x => x[3]) || rs[0]; return r ? r[0] : (it.t === 'n' ? it.c : ''); };
 function readingsBlock(it) {
   const rs = it.r || [];
   if (it.t === 'k') {
     const prim = (rs.find(r => r[2]) || [])[1];
     const col = (type, label) => { const x = rs.filter(r => r[1] === type); return `<div class="${type === prim ? '' : 'dim'}"><small>${label}</small><span class="v">${x.length ? x.map(r => esc(r[0])).join('、') : 'None'}</span></div>`; };
-    return `<div class="rds">${col('o', "On'yomi")}${col('k', "Kun'yomi")}${col('n', 'Nanori')}</div>`;
+    return `<div class="rds">${col('o', "On'yomi")}${col('k', "Kun'yomi")}${col('n', 'Nanori')}</div>${sayBtn(it)}`;
   }
-  return `<div class="rds">${rs.map(r => `<div class="${r[3] ? '' : 'dim'}"><small>${r[2] ? 'Reading' : 'Also'}</small><span class="v">${esc(r[0])}</span></div>`).join('')}</div>`;
+  return `<div class="rds">${rs.map(r => `<div class="${r[3] ? '' : 'dim'}"><small>${r[2] ? 'Reading' : 'Also'}</small><span class="v">${esc(r[0])}</span></div>`).join('')}</div>${sayBtn(it)}`;
 }
 // photo with the relevant part highlighted (course words only)
 function picHTML(it) {
@@ -1069,7 +1081,7 @@ function nextQ() {
   const inp = $('q-in'); inp.value = ''; inp.className = 'answer'; inp.readOnly = false;
   inp.placeholder = Q.cur.k === 'm' ? 'Meaning, in English' : '読み: reading (type romaji or kana)'; Q.lock = 0; inp.lang = Q.cur.k === 'r' ? 'ja' : 'en';
   $('q-msg').textContent = ''; $('q-msg').className = 'qmsg'; $('q-go').textContent = 'Submit';
-  $('q-info').classList.add('hidden'); $('q-info-btn').classList.add('hidden'); $('q-pic').innerHTML = '';
+  $('q-info').classList.add('hidden'); $('q-info-btn').classList.add('hidden'); $('q-say').classList.add('hidden'); $('q-pic').innerHTML = '';
   const left = new Set(Q.queue.map(q => q.id).concat(Q.cur.id)).size;
   $('q-left').textContent = `${left} item${left === 1 ? '' : 's'} left`;
   $('q-acc').textContent = Q.total ? Math.round(100 * Q.ok / Q.total) + '% correct' : '';
@@ -1105,6 +1117,7 @@ function submit() {
     showQInfo(it, Q.cur.k === 'm' ? 1 : 2);
   }
   $('q-info-btn').classList.remove('hidden');
+  if (it.t !== 'r' && 'speechSynthesis' in window && primReading(it)) $('q-say').classList.remove('hidden');
   if (it.pic && (good || Q.cur.k === 'r')) $('q-pic').innerHTML = picHTML(it); // a wrong meaning opens the Meaning tab, which has the photo
 }
 async function showQInfo(it, tabGuess) {
@@ -1117,7 +1130,7 @@ function complete(it) {
   const now = Date.now(), w = Q.wrong[it.i];
   if (Q.mode === 'cram') { Q.res.push({id: it.i, from: st(it.i), to: st(it.i), wrong: w}); return; }
   if (Q.mode === 'lesson') { setItem(it.i, 1, schedule(it, 1, now), {learned: now}); Q.res.push({id: it.i, from: 0, to: 1}); lvFloat(true, STAGE[1]); }
-  else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now), w ? {wrong: now} : {}); Q.res.push({id: it.i, from, to}); lvFloat(to > from, STAGE[to]); }
+  else { const from = st(it.i), to = nextStage(from, w); setItem(it.i, to, schedule(it, to, now), w ? {wrong: now, miss: w} : {}); Q.res.push({id: it.i, from, to}); lvFloat(to > from, STAGE[to]); }
 }
 function lvFloat(up, name) {
   const f = $('q-float'); f.className = 'lvfloat'; void f.offsetWidth;
@@ -1216,10 +1229,13 @@ function openCram() {
   const rl = recentLessons().length, rm = recentMistakes().length;
   $('cram-recent-n').textContent = `(${rl})`; $('cram-mist-n').textContent = `(${rm})`;
   $('cram-recent').disabled = !rl; $('cram-mist').disabled = !rm;
+  const tr = troubleItems().length; $('cram-trouble-n').textContent = `(${tr})`; $('cram-trouble').disabled = !tr;
   openOv($('cram-ov')); cramCount();
 }
 const WEEK = 7 * 24 * HOUR;
 function recentLessons() { const t = Date.now() - WEEK; return ITEMS.filter(i => live(i.i) && (P.items[i.i][4] || 0) >= t); }
+const TROUBLE = 3;
+function troubleItems() { return ITEMS.filter(i => live(i.i) && (P.items[i.i][6] || 0) >= TROUBLE).sort((a, b) => P.items[b.i][6] - P.items[a.i][6]); }
 function recentMistakes() { const t = Date.now() - WEEK; return ITEMS.filter(i => live(i.i) && (P.items[i.i][5] || 0) >= t); }
 function cramQuick(list) { const n = +$('cram-n').value; const pool = shuffle(list.slice()); if (pool.length) closeOv($('cram-ov'), () => startQuiz(n ? pool.slice(0, n) : pool, 'cram')); }
 function openOv(el) { el.classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show'))); }
@@ -1488,6 +1504,7 @@ $('cram-none').onclick = () => { document.querySelectorAll('[data-cl]').forEach(
 $('cram-start').onclick = startCram;
 $('cram-recent').onclick = () => cramQuick(recentLessons());
 $('cram-mist').onclick = () => cramQuick(recentMistakes());
+$('cram-trouble').onclick = () => cramQuick(troubleItems());
 $('em-save').onclick = saveEmail;
 $('em-test').onclick = () => { saveEmail(); if (!P.settings.email) return; P.settings.testAt = Date.now(); P.st = Date.now(); Sync.meta(); setMsg('em-msg', `✓ Test requested. It will arrive at ${P.settings.email} at the next check (usually within 15–30 minutes).`, 'ok'); };
 $('go-rev').onclick = () => { refresh(); if (S.reviews.length) startQuiz(shuffle(S.reviews.slice()), 'review'); };
@@ -1532,6 +1549,15 @@ document.addEventListener('click', e => {
   if (e.target.matches('[data-delsyn]')) synEdit(row, l => l.splice(+e.target.dataset.delsyn, 1));
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('.synadd')) { e.preventDefault(); e.stopPropagation(); e.target.closest('.synrow').querySelector('[data-addsyn]').click(); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-say]'); if (b) say(b.dataset.say); });
+$('q-say').onclick = () => { if (Q && Q.cur) say(primReading(BY[Q.cur.id])); };
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { JA_VOICE = undefined; jaVoice(); };
+// F opens/closes item info after answering
+document.addEventListener('keydown', e => {
+  if ((e.key !== 'f' && e.key !== 'F') || e.ctrlKey || e.metaKey || e.altKey || !Q || Q.state !== 'answered' || $('v-quiz').classList.contains('hidden')) return;
+  if (e.target !== $('q-in') && e.target.closest && e.target.closest('input,textarea,select')) return;
+  e.preventDefault(); $('q-info-btn').click();
+});
 $('search').addEventListener('input', renderBrowse);
 $('st-batch').onchange = e => setSetting('batch', Math.max(1, Math.min(20, +e.target.value || 5)));
 $('st-mf').onchange = e => setSetting('mf', e.target.checked);
