@@ -230,7 +230,8 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;color:var(--muted);font-size:14px}
 .qtype{text-align:center;padding:10px;font-weight:700;letter-spacing:.04em;transition:background-color .25s,color .25s}
 .qtype b{font-size:1.15em}
-.arow{position:relative}.arow .answer{padding-right:64px;padding-left:64px}
+.arow{position:relative}.arow .answer{padding-right:64px;padding-left:64px;border-radius:0 0 16px 16px}
+#q-go{display:none}#q-in:focus-visible{outline:none}
 .anext{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:10px;border:none;font-size:22px;cursor:pointer;background:rgba(0,0,0,.12);color:inherit;transition:transform .15s,background-color .2s}
 .anext:hover{background:rgba(0,0,0,.22)}.anext:active{transform:translateY(-50%) scale(.92)}
 #v-quiz.km .qtype{background:#e9edf7;color:#1d2a4d}#v-quiz.km .answer:not(.ok):not(.bad){background:#fff;color:#111;box-shadow:inset 0 0 0 3px #3d6fd8}#v-quiz.km .anext{color:#1d2a4d}
