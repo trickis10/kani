@@ -1144,6 +1144,7 @@ function wrapUp() {
   const started = new Set(Object.keys(Q.done).filter(id => Q.done[id].size || Q.wrong[id]).map(Number)); if (Q.cur) started.add(Q.cur.id);
   Q.queue = Q.queue.filter(q => started.has(q.id)); $('q-wrap').textContent = 'Wrapping up…';
 }
+let SUM_AT = 0;
 function finishQuiz() {
   const r = Q.res, mode = Q.mode, acc = Q.total ? Math.round(100 * Q.ok / Q.total) : 100; Q = null;
   if (mode === 'cram') {
@@ -1153,7 +1154,7 @@ function finishQuiz() {
       (bad.length ? `<h4 style="color:var(--bad)">Missed at least once (${bad.length})</h4><div class="chips">${bad.map(cc).join('')}</div>` : '') +
       (good.length ? `<h4 style="color:var(--ok)">Correct first time (${good.length})</h4><div class="chips">${good.map(cc).join('')}</div>` : '');
     $('sum-btns').innerHTML = '<button class="btn pri" id="sum-cram">Review more →</button> <button class="btn" id="sum-home">Home</button>';
-    refresh(); go('summary'); return;
+    refresh(); go('summary'); SUM_AT = Date.now(); return;
   }
   const up = r.filter(x => x.to > x.from), down = r.filter(x => x.to <= x.from && mode === 'review');
   const c = x => { const it = BY[x.id]; return `<button class="chip t-${it.t}" data-open="${it.i}"><span class="c">${charHTML(it)}</span><small>${STAGE[x.to]}</small></button>`; };
@@ -1163,7 +1164,7 @@ function finishQuiz() {
   if (down.length) h += `<h4 style="color:var(--bad)">Needs work (${down.length})</h4><div class="chips">${down.map(c).join('')}</div>`;
   $('sum').innerHTML = h; refresh();
   $('sum-btns').innerHTML = (mode === 'lesson' && S.lessons.length ? `<button class="btn pri" id="sum-more">Next lessons →</button> ` : '') + '<button class="btn" id="sum-home">Home</button>';
-  go('summary');
+  go('summary'); SUM_AT = Date.now();
 }
 
 
@@ -1560,6 +1561,13 @@ document.addEventListener('keydown', e => {
   if ((e.key !== 'f' && e.key !== 'F') || e.ctrlKey || e.metaKey || e.altKey || !Q || Q.state !== 'answered' || $('v-quiz').classList.contains('hidden')) return;
   if (e.target !== $('q-in') && e.target.closest && e.target.closest('input,textarea,select')) return;
   e.preventDefault(); $('q-info-btn').click();
+});
+// Enter on the summary: next lessons if there are any, otherwise home
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.repeat || $('v-summary').classList.contains('hidden') || Date.now() - SUM_AT < 500) return;
+  if (e.target.closest && e.target.closest('input,textarea,select,button,a,#side')) return;
+  if (document.querySelector('.overlay.show') || document.body.classList.contains('side-open')) return;
+  e.preventDefault(); ($('sum-more') || $('sum-home')).click();
 });
 $('search').addEventListener('input', renderBrowse);
 $('st-batch').onchange = e => setSetting('batch', Math.max(1, Math.min(20, +e.target.value || 5)));
