@@ -1061,6 +1061,7 @@ function lesStep(d) {
 const QV = Viewer($('qi-tabs'), $('qi-body'));
 let Q = null;
 function startQuiz(items, mode) {
+  $('q-float').className = 'lvfloat'; // clear a label left over from the last quiz
   const qs = [];
   for (const it of items) { qs.push({id: it.i, k: 'm'}); if (it.t === 'k' || it.t === 'v') qs.push({id: it.i, k: 'r'}); }
   shuffle(qs);
