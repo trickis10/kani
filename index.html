@@ -185,6 +185,9 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .tabs button.on{color:var(--ink);border-bottom-color:var(--kan)}
 .tabbody{padding:18px 20px 22px;min-height:220px}
 .navrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+#les-know.sure{background:var(--bad);color:#fff;border-color:transparent}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--panel2);color:var(--ink);padding:10px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 .navrow .btn{min-width:110px}
 .kbd{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
 .mean{font-size:24px;font-weight:700;line-height:1.2}.alt{color:var(--muted)}
@@ -219,7 +222,8 @@ button.stg{border:none;cursor:pointer;font:inherit;font-size:12px;transition:tra
 .dots button.on{opacity:1;outline:3px solid var(--ink)}.dots img{height:20px;filter:invert(1)}
 </style>
 <section id="v-lesson" class="hidden">
-  <div class="navrow" style="margin:0 0 10px"><span class="muted" id="les-prog"></span><button class="btn" id="les-exit">Exit</button></div>
+  <div class="navrow" style="margin:0 0 10px"><span class="muted" id="les-prog"></span><span style="display:flex;gap:8px"><button class="btn" id="les-know" title="Skip this lesson: it goes straight to Burned and never comes up in reviews">✓ I already know this</button><button class="btn" id="les-exit">Exit</button></span></div>
+  <div class="toast" id="les-toast" role="status"></div>
   <div class="card"><div class="hero" id="les-hero"></div><div class="tabs" id="les-tabs" role="tablist"></div><div class="tabbody" id="les-body"></div></div>
   <div class="navrow"><button class="btn" id="les-prev">← Back</button><button class="btn pri" id="les-next">Next →</button></div>
   <div class="dots" id="les-dots"></div>
@@ -1050,6 +1054,19 @@ async function showLesson(k, tab = 0) {
   $('les-dots').innerHTML = L.items.map((x, j) => `<button class="t-${x.t} ${j === k ? 'on' : ''}" data-les="${j}" aria-label="Lesson ${j + 1}">${x.img ? `<img src="${x.img}" alt="">` : esc(x.c || '?')}</button>`).join('');
   updLesBtns();
 }
+// "I already know this": burn the item and drop it from this lesson batch (undo: Browse → item → Set stage)
+let KNOW_T = 0;
+function knowLesson() {
+  const b = $('les-know');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to confirm'; clearTimeout(KNOW_T); KNOW_T = setTimeout(() => { b.classList.remove('sure'); b.textContent = '✓ I already know this'; }, 3000); return; }
+  clearTimeout(KNOW_T); b.classList.remove('sure'); b.textContent = '✓ I already know this';
+  const it = L.items[L.k], now = Date.now();
+  setItem(it.i, 9, null, {learned: now});
+  const t = $('les-toast'); t.textContent = `${it.c || (it.m || [''])[0]} marked as known (Burned). You can change it in Browse.`; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600);
+  L.items.splice(L.k, 1);
+  if (L.items.length) return showLesson(Math.min(L.k, L.items.length - 1), 0);
+  refresh(); if (S.lessons.length) startLessons(); else go('home');
+}
 function updLesBtns() { const last = L.k === L.items.length - 1 && LV.i === LV.tabs.length - 1; $('les-next').textContent = last ? 'Start quiz →' : 'Next →'; $('les-prev').disabled = L.k === 0 && LV.i === 0; }
 function lesStep(d) {
   if (LV.step(d)) { updLesBtns(); return; }
@@ -1512,7 +1529,7 @@ $('cram-trouble').onclick = () => cramQuick(troubleItems());
 $('em-save').onclick = saveEmail;
 $('em-test').onclick = () => { saveEmail(); if (!P.settings.email) return; P.settings.testAt = Date.now(); P.st = Date.now(); Sync.meta(); setMsg('em-msg', `✓ Test requested. It will arrive at ${P.settings.email} at the next check (usually within 15–30 minutes).`, 'ok'); };
 $('go-rev').onclick = () => { refresh(); if (S.reviews.length) startQuiz(shuffle(S.reviews.slice()), 'review'); };
-$('les-next').onclick = () => lesStep(1); $('les-prev').onclick = () => lesStep(-1);
+$('les-next').onclick = () => lesStep(1); $('les-prev').onclick = () => lesStep(-1); $('les-know').onclick = knowLesson;
 $('les-tabs').addEventListener('click', () => setTimeout(updLesBtns, 0));
 $('q-go').onclick = submit; $('q-wrap').onclick = wrapUp; $('q-exit').onclick = () => { Q = null; go('home'); };
 $('q-info-btn').onclick = () => { if ($('q-info').classList.contains('hidden')) showQInfo(BY[Q ? Q.cur.id : 0] || BY[QV.it.i], 1); else $('q-info').classList.add('hidden'); };
