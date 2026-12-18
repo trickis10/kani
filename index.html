@@ -562,17 +562,51 @@ let ALLOW_DIGITS = null; // digits may be typed only if some accepted meaning ha
 const allowDigits = () => ALLOW_DIGITS ?? (ALLOW_DIGITS = ITEMS.some(it => (it.m || []).concat(it.w || []).some(x => /\d/.test(x))));
 function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({length: m + 1}, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return d[m][n]; }
 const tol = n => n <= 3 ? 0 : n <= 5 ? 1 : n <= 7 ? 2 : 2 + Math.floor(n / 7);
+// Lenient meaning check: "/" = either option, small words ignored, word endings and order forgiven,
+// generic words (work, equipment…) may be left out, and one more word may be left out of 4+ word answers.
+const STOP = new Set(['a', 'an', 'the', 'of', 'for', 'and', 'to']);
+const stem = w => { if (w.length <= 3 || /\d/.test(w)) return w; w = /(s|x|z|ch|sh)es$/.test(w) ? w.slice(0, -2) : w.replace(/ies$/, 'y').replace(/(ing|ed)$/, '').replace(/([^s])s$/, '$1'); return w.length > 3 ? w.replace(/e$/, '') : w; };
+const GENERIC = new Set(['work', 'construction', 'equipment', 'method', 'system', 'device', 'facility', 'facilities', 'material', 'process', 'operation', 'apparatus', 'unit'].map(stem));
+const words = x => normM(x).split(' ').filter(w => w && !STOP.has(w)).map(stem);
+function variants(m) { // "made of resin/plastic" -> "made of resin", "made of plastic", and the whole phrase
+  const out = new Set();
+  for (const b of new Set([m, unbr(m)])) {
+    const t = b.replace(/\s*\/\s*/g, '/').split(' ');
+    let acc = [[]];
+    for (const tok of t) { const opts = tok.includes('/') ? tok.split('/').filter(Boolean) : [tok]; acc = acc.flatMap(p => opts.map(o => p.concat(o))).slice(0, 16); }
+    acc.forEach(p => out.add(p.join(' '))); out.add(b);
+  }
+  return [...out].filter(Boolean);
+}
+function matchWords(A, M) { // every answer word must match a different meaning word (typos per word allowed)
+  const used = new Array(M.length).fill(false); let typo = false;
+  for (const a of A) {
+    let k = M.findIndex((m, j) => !used[j] && m === a);
+    if (k < 0) { k = M.findIndex((m, j) => !used[j] && lev(a, m) <= tol(m.length)); if (k >= 0) typo = true; }
+    if (k < 0) return null; used[k] = true;
+  }
+  const missing = M.filter((m, j) => !used[j]), core = M.filter(m => !GENERIC.has(m)).length;
+  const missCore = missing.filter(m => !GENERIC.has(m)).length;
+  if (missCore > (core >= 4 ? 1 : 0)) return null;
+  return {typo, missing: missing.length, same: !typo && !missing.length};
+}
 function checkMeaning(it, ans, syn) {
   if (/[぀-ヿ一-鿿]/.test(ans)) return 'kana';
   const a = normM(ans); if (!a) return 'empty';
-  const strip = x => x.replace(/^(to|a|an|the) /, '');
   if ((it.b || []).some(b => normM(b) === a)) return 'wrong';
+  const A = words(ans); if (!A.length) return 'wrong';
   const raw = it.m.concat(it.w || [], syn || []);
-  const acc = [...new Set(raw.flatMap(m => [normM(m), normM(unbr(m))]).filter(Boolean))];
-  for (const m of acc) if (a === m || strip(a) === strip(m)) return 'correct';
-  let best = null, bd = 1e9;
-  for (const m of acc) { const mm = strip(m), d = lev(strip(a), mm); if (d <= tol(mm.length) && d < bd) { bd = d; best = m; } }
-  if (best) { checkMeaning.near = best; return 'close'; }
+  let best = null;
+  for (const m of raw) for (const v of variants(m)) {
+    if (normM(v) === a) return 'correct';
+    const r = matchWords(A, words(v)); if (!r) continue;
+    if (r.same && words(v).join(' ') === A.join(' ')) return 'correct';
+    const score = (r.same ? 0 : 1) + r.missing + (r.typo ? 1 : 0);
+    if (!best || score < best.score) best = {score, m};
+  }
+  // whole-phrase typo (e.g. "sign board" vs "signboard")
+  if (!best) for (const m of raw) { const mm = normM(unbr(m)).replace(/ /g, ''), aa = a.replace(/ /g, ''); if (lev(aa, mm) <= tol(mm.length)) { best = {m}; break; } }
+  if (best) { checkMeaning.near = best.m; return 'close'; }
   return 'wrong';
 }
 function checkReading(it, ans) {
@@ -1125,7 +1159,7 @@ function submit() {
   const good = res === 'correct' || res === 'close';
   if (good) {
     Q.ok++; inp.classList.add('ok');
-    if (res === 'close') { $('q-msg').textContent = `Close enough: the spelling is "${checkMeaning.near || pm(it)}".`; $('q-msg').className = 'qmsg ok'; }
+    if (res === 'close') { $('q-msg').textContent = `Accepted. Full answer: "${checkMeaning.near || pm(it)}"`; $('q-msg').className = 'qmsg ok'; }
     Q.done[it.i].add(Q.cur.k);
     if (Q.done[it.i].size === ((it.t === 'k' || it.t === 'v') ? 2 : 1)) complete(it);
   } else {
