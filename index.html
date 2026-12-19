@@ -841,6 +841,7 @@ async function courseCheck(mine) {
   try {
     const g = await gh('/gists/' + IDS.d); const c = await readGistFile(g, CFILE);
     if (c && (c.v || 0) > (mine.v || 0)) { await IDB.set('course' + SUF, c); applyCourse(c); if (S) refresh(); }
+    else if (!c || (c.v || 0) < (mine.v || 0)) await gh('/gists/' + IDS.d, { method: 'PATCH', body: JSON.stringify({ files: { [CFILE]: { content: JSON.stringify(mine) } } }) }); // this device has a newer course (e.g. saved while the token was broken)
   } catch (e) {}
 }
 async function useCourseFile(f, msgId) {
@@ -955,7 +956,7 @@ function renderHome() {
     $('s-les').textContent = pl.learned >= pl.N ? 'All lessons done!' : pl.left ? `Today's goal: ${pl.today} of ${pl.target} done · next: ${S.lessons.slice(0, 5).map(i => i.c || pm(i)).join(' ')}` : `Today's goal done (${pl.today}). Extra lessons are available.`;
     $('lvh').textContent = `Prometric · exam ${fmtDay(CDATA.exam)}` + (pl.examIn > 0 ? ` (in ${pl.examIn} day${pl.examIn === 1 ? '' : 's'})` : pl.examIn === 0 ? ' (today!)' : '');
     $('lv-bar').style.width = (100 * pl.learned / pl.N) + '%';
-    $('lv-txt').textContent = `${pl.learned} of ${pl.N} lessons done. ` + (pl.pastDeadline ? 'The lesson deadline has passed: finish the rest as soon as you can.' : `Finish by ${fmtDay(CDATA.deadline)}: ${pl.daysLeft} day${pl.daysLeft === 1 ? '' : 's'} left, about ${Math.ceil((pl.N - pl.learned + pl.today) / pl.daysLeft)} a day.`);
+    $('lv-txt').textContent = `${pl.learned} of ${pl.N} lessons done. ` + (pl.learned >= pl.N ? 'Keep up with your reviews.' : pl.pastDeadline ? 'The lesson deadline has passed: finish the rest as soon as you can.' : `Finish by ${fmtDay(CDATA.deadline)}: ${pl.daysLeft} day${pl.daysLeft === 1 ? '' : 's'} left, about ${Math.ceil((pl.N - pl.learned + pl.today) / pl.daysLeft)} a day.`) + (CDATA.final ? ` Final review ${fmtDay(CDATA.final)}.` : '');
   } else {
   $('lvh').textContent = 'Level ' + S.cur;
   const kj = ITEMS.filter(i => i.l === S.cur && i.t === 'k'), g = kj.filter(i => passed(i.i)).length;
