@@ -1171,7 +1171,7 @@ function submit() {
   }
   $('q-info-btn').classList.remove('hidden');
   if (it.t !== 'r' && 'speechSynthesis' in window && primReading(it)) $('q-say').classList.remove('hidden');
-  if (it.pic && (good || Q.cur.k === 'r')) $('q-pic').innerHTML = picHTML(it); // a wrong meaning opens the Meaning tab, which has the photo
+  if (it.pic && good && Q.cur.k === 'm') $('q-pic').innerHTML = picHTML(it); // photo only for meaning questions; a wrong meaning opens the Meaning tab, which has it
 }
 async function showQInfo(it, tabGuess) {
   const tabs = tabsFor(it); let i = 0;
