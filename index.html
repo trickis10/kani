@@ -1076,7 +1076,14 @@ const LV = Viewer($('les-tabs'), $('les-body'));
 let L = null;
 async function startLessons() {
   closeBrowse(); closeSide();
-  refresh(); const batch = S.lessons.slice(0, Math.max(1, P.settings.batch || 5)); if (!batch.length) return;
+  refresh(); let size = Math.max(1, P.settings.batch || 5);
+  if (COURSE && CDATA && S.lessons.length) { // course: never go past today's goal unless asked
+    const left = plan().left;
+    if (left > 0) size = Math.min(size, left);
+    else if (!(startLessons.extra > Date.now())) { startLessons.extra = Date.now() + 5000; $('s-les').textContent = "Today's goal is done. Tap again within 5 seconds to start extra lessons."; setTimeout(() => { if (startLessons.extra && startLessons.extra <= Date.now()) refresh(); }, 5100); return; }
+  }
+  startLessons.extra = 0;
+  const batch = S.lessons.slice(0, size); if (!batch.length) return;
   L = { items: batch, k: 0 };
   await Promise.all([...new Set(batch.filter(i => !i.cd).map(i => i.wl ?? i.l))].map(details));
   go('lesson'); showLesson(0);
