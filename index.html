@@ -804,6 +804,22 @@ function useCore(d) {
 }
 // photos for picturable vocabulary (Kani only; the course file carries its own). img.json is keyed by the word itself.
 let PICS = null;
+// photo credits not stored in img.json are looked up from Wikimedia Commons the first time a photo is shown (and remembered)
+const CRED = (() => { try { return JSON.parse(localStorage.getItem('kani-cred') || '{}'); } catch (e) { return {}; } })();
+function fillCred(el) {
+  const t = el.dataset.cred; el.removeAttribute('data-cred');
+  const put = c => { if (c && (c.by || c.lic)) el.innerHTML = 'Photo: ' + (c.by ? esc(c.by) + ', ' : '') + el.innerHTML.replace(/^Photo: /, '') + (c.lic ? ' · ' + esc(c.lic) : ''); };
+  if (CRED[t]) return put(CRED[t]);
+  const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', titles: 'File:' + t, prop: 'imageinfo', iiprop: 'extmetadata', iiextmetadatafilter: 'LicenseShortName|Artist' });
+  fetch('https://commons.wikimedia.org/w/api.php?' + q).then(r => r.json()).then(j => {
+    const pg = Object.values((j.query || {}).pages || {})[0] || {}, md = ((pg.imageinfo || [])[0] || {}).extmetadata || {};
+    const tmp = document.createElement('div'); tmp.innerHTML = (md.Artist || {}).value || '';
+    const c = { by: tmp.textContent.replace(/\s+/g, ' ').trim().slice(0, 60), lic: (md.LicenseShortName || {}).value || '' };
+    CRED[t] = c; try { localStorage.setItem('kani-cred', JSON.stringify(CRED)); } catch (e) {}
+    put(c);
+  }).catch(() => {});
+}
+new MutationObserver(() => document.querySelectorAll('[data-cred]').forEach(fillCred)).observe(document.body, { childList: true, subtree: true });
 function applyPics() { if (COURSE || !PICS) return; for (const it of ITEMS) if ((it.t === 'v' || it.t === 'n') && PICS[it.c]) it.pic = PICS[it.c]; }
 if (!window.KANI_COURSE) fetch('img.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { PICS = j; applyPics(); } }).catch(() => {});
 // ---------- course mode (a fixed list of lessons with a deadline) ----------
@@ -1028,7 +1044,7 @@ function picHTML(it) {
   const p = it.pic; if (!p || !p.u) return '';
   const b = p.b ? `<div class="hl" style="left:${p.b[0]}%;top:${p.b[1]}%;width:${p.b[2]}%;height:${p.b[3]}%"></div>` : '';
   return `<figure class="pic"><div class="frame"><img src="${esc(p.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()">${b}</div>` +
-    `<figcaption>${p.cap ? `<b>${esc(it.c)}</b>: ${esc(p.cap)}${p.b ? ' (highlighted)' : ''}<br>` : ''}<span class="credit">Photo: ${p.by ? esc(p.by) + ', ' : ''}<a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(p.site || 'source')}</a>${p.lic ? ' · ' + esc(p.lic) : ''}</span></figcaption></figure>`;
+    `<figcaption>${p.cap ? `<b>${esc(it.c)}</b>: ${esc(p.cap)}${p.b ? ' (highlighted)' : ''}<br>` : ''}<span class="credit"${!p.lic && p.t ? ` data-cred="${esc(p.t)}"` : ''}>Photo: ${p.by ? esc(p.by) + ', ' : ''}<a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(p.site || 'source')}</a>${p.lic ? ' · ' + esc(p.lic) : ''}</span></figcaption></figure>`;
 }
 // tabs for each type: [label, render(it, det)]
 function tabsFor(it, where) {
