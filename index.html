@@ -7,13 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" rel="stylesheet">
 <meta name="robots" content="noindex">
+<script>try{var t=localStorage.getItem('kani-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
 /* VOICE: calm study tool, focused, one card at a time
    IDEA: a stack of flashcards with coloured backs: blue radical, pink kanji, purple vocabulary
    PICTURE: the big character card is the picture on every screen
    COLOUR and TYPE: ink on paper by day, paper on ink at night; three item colours; Japanese system fonts
    LAYOUT: one centred column up to 980px, stacks naturally on phones */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#15151b);--panel:light-dark(#ffffff,#1f1f28);--panel2:light-dark(#ecebe7,#2a2a35);--ink:light-dark(#1d1d24,#ececf2);--muted:light-dark(#6b6b78,#9a9aab);--line:light-dark(#dddcd6,#33333f);
+:root{color-scheme:light dark;--bg:light-dark(#ebe9e3,#15151b);--panel:light-dark(#f7f6f1,#1f1f28);--panel2:light-dark(#e4e2db,#2a2a35);--ink:light-dark(#24242c,#ececf2);--muted:light-dark(#5d5d69,#9a9aab);--line:light-dark(#d3d0c7,#33333f);
 --rad:#0098e5;--kan:#e5007a;--voc:#9a00e5;--kana:#7a3fd1;--ok:#22a352;--bad:#dd3a33;--warn:#c98a00;
 --app:#dd0093;--guru:#882d9e;--mas:#294ddb;--enl:#0093dd;--burn:#5c5c6b;
 --jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans CJK JP","Noto Sans JP","Meiryo",sans-serif}
@@ -101,6 +102,7 @@ button,input,select{font:inherit}
 header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(4vw,14px);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 .logo{font-weight:800;font-size:19px;cursor:pointer;margin-right:auto}.logo span{color:var(--kan)}
 header nav{display:flex;gap:4px;flex-wrap:wrap}
+#nav-theme{font-size:18px;min-width:44px;justify-content:center}
 header nav button{min-height:40px;padding:6px 12px;border:none;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
 header nav button.on,header nav button:hover{background:var(--panel2);color:var(--ink)}
 #sync{font-size:13px;color:var(--muted);white-space:nowrap}
@@ -115,6 +117,7 @@ h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700}
   <div class="navwrap">
     <button class="navbtn" id="nav-browse" aria-expanded="false" aria-controls="browse-dd">Browse <span class="chev" aria-hidden="true">▾</span></button>
   </div>
+  <button class="navbtn" id="nav-theme" aria-label="Switch light or dark mode" title="Light / dark mode"></button>
   <button class="burger" id="nav-menu" aria-label="Settings" aria-expanded="false" aria-controls="side"><span></span><span></span><span></span></button>
 </header>
 <div class="dd-bg hidden" id="dd-bg"></div>
@@ -324,6 +327,7 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
     <h2>Study</h2>
     <label class="set">Lesson batch size <input type="number" id="st-batch" min="1" max="20"></label>
     <label class="set">Ask meaning before reading <input type="checkbox" id="st-mf"></label>
+    <label class="set">Appearance <select id="st-theme"><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <label class="set">Unlock everything (ignore level-up rules) <input type="checkbox" id="st-all"></label>
     <h2 style="margin-top:22px">Skip what you already know</h2>
     <p class="muted" style="margin:0 0 10px">Marks every item up to the chosen level as Guru 1. Their first reviews are spread over the next 7 days, so you can check you still remember them.</p>
@@ -1710,6 +1714,22 @@ if (COURSE) {
   document.querySelectorAll('p.muted').forEach(p => { if (p.textContent.startsWith('Kani keeps')) p.textContent = 'Your progress, and a copy of the study data, are kept in a secret Gist on your GitHub account. Each device needs your GitHub token once.'; });
   const sk = $('st-known'); if (sk) { const box = sk.closest('div'); box.previousElementSibling.classList.add('hidden'); box.previousElementSibling.previousElementSibling.classList.add('hidden'); box.classList.add('hidden'); }
 }
+// light / dark mode: auto follows the device; saved per browser
+const themeNow = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function setTheme(t) {
+  try { if (t === 'auto') localStorage.removeItem('kani-theme'); else localStorage.setItem('kani-theme', t); } catch (e) {}
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  showTheme();
+}
+function showTheme() {
+  const dark = themeNow() === 'dark', b = $('nav-theme');
+  if (b) { b.textContent = dark ? '☀' : '☾'; b.title = dark ? 'Switch to light mode' : 'Switch to dark mode'; b.setAttribute('aria-label', b.title); }
+  const sel = $('st-theme'); if (sel) sel.value = document.documentElement.dataset.theme || 'auto';
+}
+$('nav-theme').onclick = () => setTheme(themeNow() === 'dark' ? 'light' : 'dark');
+$('st-theme').onchange = e => setTheme(e.target.value);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', showTheme);
+showTheme();
 if (authed()) enterApp();
 }
 </script>
