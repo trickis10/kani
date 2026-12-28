@@ -796,7 +796,12 @@ function useCore(d) {
   LEVELS = [...new Set(ITEMS.map(i => i.l))].sort((a, b) => a - b);
   for (const k in DET) delete DET[k];
   if (CDATA) applyCourse(CDATA);
+  applyPics();
 }
+// photos for picturable vocabulary (Kani only; the course file carries its own). img.json is keyed by the word itself.
+let PICS = null;
+function applyPics() { if (COURSE || !PICS) return; for (const it of ITEMS) if ((it.t === 'v' || it.t === 'n') && PICS[it.c]) it.pic = PICS[it.c]; }
+if (!window.KANI_COURSE) fetch('img.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { PICS = j; applyPics(); } }).catch(() => {});
 // ---------- course mode (a fixed list of lessons with a deadline) ----------
 const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
